@@ -281,7 +281,10 @@ if (DATABASE_URL) {
       connectionTimeoutMillis: 5000,
       // A DB that accepts connections and then hangs held all 5 clients
       // forever; every later write then failed after the 5 s connect wait.
-      statement_timeout: 5000,
+      // query_timeout is a client-side timer: the query fails and the pool
+      // drops that connection. (No server-side statement_timeout: as a
+      // start-up option a pooler such as PgBouncer can refuse it and fail
+      // every connection, and our queries are single-row writes.)
       query_timeout: 8000,
     });
     // A pool 'error' (idle client dropped by the server) is emitted on the pool,
@@ -611,7 +614,10 @@ function allowPerfGlobal() {
 // as literal `true`, and unknown fields are dropped. Returns null (log nothing)
 // for anything without a usable total_ms.
 const PERF_MAX_BODY = 2048; // a real report is ~300 bytes
-const BEACON_MAX_BODY = 4096; // /clientlog (stack capped at 1200 chars) and /pageview
+const BEACON_MAX_BODY = 4096; // /pageview: a few short fields
+// The client posts the whole error stack (we keep 1200 chars of it). Firefox
+// and Safari stacks can run to several KB, so leave room or the report is lost.
+const CLIENTLOG_MAX_BODY = 16384;
 const PERF_MAX_MS = 10 * 60 * 1000;
 const PERF_MAX_BYTES = 50_000_000;
 const PERF_ERR_CLASSES = new Set(['timeout', 'http', 'network', 'render']);
@@ -5035,8 +5041,8 @@ const server = http.createServer(async (req, res) => {
   if (parsed.pathname === '/clientlog' && req.method === 'POST') {
     if (!allowClientLog(clientIpFromReq(req))) { res.writeHead(429); res.end(); return; }
     try {
-      // A real report is under 2 KB; readBody allowed 1 MB per request.
-      const raw = await readBeaconBody(req, BEACON_MAX_BODY);
+      // readBody allowed 1 MB per request.
+      const raw = await readBeaconBody(req, CLIENTLOG_MAX_BODY);
       if (raw === null) res.setHeader('Connection', 'close');
       const data = JSON.parse(raw);
       const message = String(data.message || '').slice(0, 300);
