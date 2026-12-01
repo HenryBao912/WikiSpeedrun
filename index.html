@@ -6951,10 +6951,14 @@ function getDiffDescription(minVal, maxVal) {
   return fmt(minV) + ' – ' + fmt(maxV) + ' views/mo';
 }
 
+// Safe for text AND quoted attribute values. innerHTML escapes only & < >,
+// and esc() also feeds attributes (data-title="${esc(x)}"): a tri target
+// title with a quote broke out of the attribute and ran script in every
+// player's browser in the room.
 function esc(s) {
   const d = document.createElement('div');
   d.textContent = s;
-  return d.innerHTML;
+  return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 function showError(elementId, msg) {
@@ -7566,18 +7570,18 @@ function renderTriTargets() {
   let html = '';
   if (!anyReached) {
     // Dest1 ← Start → Dest2
-    html = `<span class="target-tag unreached" data-title="${esc(dest1)}">${dest1.replace(/_/g, ' ')}</span>` +
+    html = `<span class="target-tag unreached" data-title="${esc(dest1)}">${esc(dest1.replace(/_/g, ' '))}</span>` +
            `<span class="target-sep">←</span>` +
-           `<span class="target-tag start" data-title="${esc(start)}">${start.replace(/_/g, ' ')}</span>` +
+           `<span class="target-tag start" data-title="${esc(start)}">${esc(start.replace(/_/g, ' '))}</span>` +
            `<span class="target-sep">→</span>` +
-           `<span class="target-tag unreached" data-title="${esc(dest2)}">${dest2.replace(/_/g, ' ')}</span>`;
+           `<span class="target-tag unreached" data-title="${esc(dest2)}">${esc(dest2.replace(/_/g, ' '))}</span>`;
   } else {
     // One reached: show reached(green) → unreached, keep original order
     const d1cls = dest1Reached ? 'reached' : 'unreached';
     const d2cls = dest2Reached ? 'reached' : 'unreached';
-    html = `<span class="target-tag ${d1cls}" data-title="${esc(dest1)}">${dest1.replace(/_/g, ' ')}</span>` +
+    html = `<span class="target-tag ${d1cls}" data-title="${esc(dest1)}">${esc(dest1.replace(/_/g, ' '))}</span>` +
            `<span class="target-sep">→</span>` +
-           `<span class="target-tag ${d2cls}" data-title="${esc(dest2)}">${dest2.replace(/_/g, ' ')}</span>`;
+           `<span class="target-tag ${d2cls}" data-title="${esc(dest2)}">${esc(dest2.replace(/_/g, ' '))}</span>`;
   }
   nav.innerHTML = html;
   nav.querySelectorAll('.target-tag').forEach(el => {
