@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-10-23T09:37:06.620Z",
+  "generatedAt": "2026-12-01T20:13:52.733Z",
   "lang": "en",
   "pairs": [
     {
-      "origin": "2026_Asian_Games",
-      "destination": "Dakota_Johnson",
+      "origin": "Kimi_Antonelli",
+      "destination": "Robert_Pattinson",
       "viewRange": [
         500000,
         100000000
@@ -12,14 +12,14 @@
       "difficulty": "easy",
       "dist": 4,
       "views": {
-        "origin": 2798617,
-        "destination": 1248713,
-        "destinationSteady": 316446
+        "origin": 696644,
+        "destination": 3650631,
+        "destinationSteady": 324860
       }
     },
     {
-      "origin": "YouTube",
-      "destination": "Tom_Cruise",
+      "origin": "Elon_Musk",
+      "destination": "James_Talarico",
       "viewRange": [
         500000,
         100000000
@@ -27,14 +27,44 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 1262998,
-        "destination": 630490,
-        "destinationSteady": 464982
+        "origin": 712389,
+        "destination": 2764538,
+        "destinationSteady": 571517
       }
     },
     {
-      "origin": "James_Talarico",
-      "destination": "Ted_Lasso",
+      "origin": "Benjamin_Netanyahu",
+      "destination": "VisionQuest",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 576320,
+        "destination": 1487777,
+        "destinationSteady": 159057
+      }
+    },
+    {
+      "origin": "Godzilla_Minus_Zero",
+      "destination": "Elizabeth_Holmes",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 1739282,
+        "destination": 2770925,
+        "destinationSteady": 2770925
+      }
+    },
+    {
+      "origin": "Slow_Horses",
+      "destination": "Pete_Hegseth",
       "viewRange": [
         500000,
         100000000
@@ -42,14 +72,14 @@
       "difficulty": "easy",
       "dist": 3,
       "views": {
-        "origin": 814492,
-        "destination": 933182,
-        "destinationSteady": 933182
+        "origin": 630939,
+        "destination": 831976,
+        "destinationSteady": 328745
       }
     },
     {
-      "origin": "Elon_Musk",
-      "destination": "United_States",
+      "origin": "Cristiano_Ronaldo",
+      "destination": "Aaron_Rodgers",
       "viewRange": [
         500000,
         100000000
@@ -57,14 +87,44 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 779593,
-        "destination": 1546070,
-        "destinationSteady": 1486620
+        "origin": 727572,
+        "destination": 737284,
+        "destinationSteady": 351389
       }
     },
     {
-      "origin": "Matthew_McConaughey",
-      "destination": "Nathan_Fielder",
+      "origin": "Russell_Brand",
+      "destination": "Mckenna_Grace",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 4366461,
+        "destination": 1192454,
+        "destinationSteady": 223227
+      }
+    },
+    {
+      "origin": "Wiki",
+      "destination": "Abdul_El-Sayed",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 3,
+      "views": {
+        "origin": 515426,
+        "destination": 4786147,
+        "destinationSteady": 473845
+      }
+    },
+    {
+      "origin": "Jeff_Bezos",
+      "destination": "Johnny_Depp",
       "viewRange": [
         500000,
         100000000
@@ -72,29 +132,14 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 744343,
-        "destination": 983888,
-        "destinationSteady": 34147
+        "origin": 1487233,
+        "destination": 527926,
+        "destinationSteady": 304729
       }
     },
     {
-      "origin": "Instagram",
-      "destination": "ChatGPT",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 900764,
-        "destination": 1799655,
-        "destinationSteady": 1746169
-      }
-    },
-    {
-      "origin": "Facebook",
-      "destination": "Google",
+      "origin": "Tom_Hardy",
+      "destination": "World_War_II",
       "viewRange": [
         500000,
         100000000
@@ -102,13 +147,13 @@
       "difficulty": "easy",
       "dist": 1,
       "views": {
-        "origin": 593935,
-        "destination": 582604,
-        "destinationSteady": 518239
+        "origin": 573255,
+        "destination": 577549,
+        "destinationSteady": 542539
       }
     },
     {
-      "origin": "Chris_Hansen",
+      "origin": "Cleopatra",
       "destination": "Ella_Langley",
       "viewRange": [
         500000,
@@ -117,14 +162,14 @@
       "difficulty": "easy",
       "dist": 4,
       "views": {
-        "origin": 815076,
-        "destination": 546159,
-        "destinationSteady": 467097
+        "origin": 573903,
+        "destination": 563594,
+        "destinationSteady": 386530
       }
     },
     {
-      "origin": "Dolly_Parton",
-      "destination": "Zendaya",
+      "origin": "Florence_Pugh",
+      "destination": "Anne_Hathaway",
       "viewRange": [
         500000,
         100000000
@@ -132,119 +177,14 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 550430,
-        "destination": 504531,
-        "destinationSteady": 504531
+        "origin": 555318,
+        "destination": 526125,
+        "destinationSteady": 526125
       }
     },
     {
-      "origin": "Jeff_Bezos",
-      "destination": "Elizabeth_Holmes",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 1474644,
-        "destination": 2906469,
-        "destinationSteady": 111000
-      }
-    },
-    {
-      "origin": "World_War_II",
-      "destination": "Theranos",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 4,
-      "views": {
-        "origin": 638789,
-        "destination": 727019,
-        "destinationSteady": 39470
-      }
-    },
-    {
-      "origin": "Sydney_Sweeney",
-      "destination": "Katseye",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 655679,
-        "destination": 600091,
-        "destinationSteady": 549971
-      }
-    },
-    {
-      "origin": "Avengers:_Doomsday",
-      "destination": "Disclosure_Day",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 741251,
-        "destination": 508427,
-        "destinationSteady": 286161
-      }
-    },
-    {
-      "origin": "Slow_Horses",
-      "destination": "Keri_Russell",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 1179791,
-        "destination": 650065,
-        "destinationSteady": 440290
-      }
-    },
-    {
-      "origin": "Michael_Jackson",
-      "destination": "Cristiano_Ronaldo",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 600468,
-        "destination": 828742,
-        "destinationSteady": 625019
-      }
-    },
-    {
-      "origin": "Anna's_Archive",
-      "destination": "Hayden_Panettiere",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 1881763,
-        "destination": 542783,
-        "destinationSteady": 542783
-      }
-    },
-    {
-      "origin": "Taylor_Swift",
-      "destination": "Madonna",
+      "origin": "Pierce_Brosnan",
+      "destination": "Arnold_Schwarzenegger",
       "viewRange": [
         500000,
         100000000
@@ -252,13 +192,73 @@
       "difficulty": "easy",
       "dist": 1,
       "views": {
-        "origin": 528143,
-        "destination": 535838,
-        "destinationSteady": 336900
+        "origin": 585436,
+        "destination": 519628,
+        "destinationSteady": 342894
       }
     },
     {
-      "origin": "Donald_Trump",
+      "origin": "Amanda_Seyfried",
+      "destination": "Johnny_Flynn",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 722145,
+        "destination": 764542,
+        "destinationSteady": 103129
+      }
+    },
+    {
+      "origin": "Adolf_Hitler",
+      "destination": "Jailer_2",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 516329,
+        "destination": 1793529,
+        "destinationSteady": 199524
+      }
+    },
+    {
+      "origin": "La_bola_negra",
+      "destination": "Miley_Cyrus",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 514010,
+        "destination": 637252,
+        "destinationSteady": 280902
+      }
+    },
+    {
+      "origin": "Nathan_Fielder",
+      "destination": "Muhammad_Ali",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 965936,
+        "destination": 600661,
+        "destinationSteady": 244969
+      }
+    },
+    {
+      "origin": "Kirk_Cousins",
       "destination": "Sylvester_Stallone",
       "viewRange": [
         500000,
@@ -267,59 +267,14 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 1000354,
-        "destination": 713336,
-        "destinationSteady": 349137
+        "origin": 815092,
+        "destination": 1029215,
+        "destinationSteady": 503911
       }
     },
     {
-      "origin": "Julia_Stiles",
-      "destination": "Artificial_intelligence",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 693135,
-        "destination": 545695,
-        "destinationSteady": 342151
-      }
-    },
-    {
-      "origin": "Heath_Ledger",
-      "destination": "Florence_Pugh",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 571409,
-        "destination": 1180749,
-        "destinationSteady": 348739
-      }
-    },
-    {
-      "origin": "Ben_Affleck",
-      "destination": "2026_Iran_war",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 589309,
-        "destination": 561471,
-        "destinationSteady": 561471
-      }
-    },
-    {
-      "origin": "American_Horror_Story",
-      "destination": "MobLand",
+      "origin": "Hunter_Schafer",
+      "destination": "Ansel_Adams",
       "viewRange": [
         500000,
         100000000
@@ -327,14 +282,29 @@
       "difficulty": "easy",
       "dist": 3,
       "views": {
-        "origin": 615520,
-        "destination": 793038,
-        "destinationSteady": 128750
+        "origin": 960524,
+        "destination": 2783449,
+        "destinationSteady": 1796771
       }
     },
     {
-      "origin": "Ansel_Adams",
-      "destination": "Benjamin_Netanyahu",
+      "origin": "Amy_Acton",
+      "destination": "Donald_Trump",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 1,
+      "views": {
+        "origin": 575680,
+        "destination": 1348627,
+        "destinationSteady": 1048636
+      }
+    },
+    {
+      "origin": "Drishyam:_The_Conclusion",
+      "destination": "ChatGPT",
       "viewRange": [
         500000,
         100000000
@@ -342,59 +312,164 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 2229599,
-        "destination": 632536,
-        "destinationSteady": 350967
+        "origin": 585477,
+        "destination": 1598637,
+        "destinationSteady": 1598637
       }
     },
     {
-      "origin": "Mandaadi",
+      "origin": "Vivek_Ramaswamy",
+      "destination": "Robert_De_Niro",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 573812,
+        "destination": 503037,
+        "destinationSteady": 282407
+      }
+    },
+    {
+      "origin": "Zendaya",
+      "destination": "Anthony_Bourdain",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 513918,
+        "destination": 524874,
+        "destinationSteady": 323640
+      }
+    },
+    {
+      "origin": "Jennifer_Lawrence",
+      "destination": "Avengers:_Doomsday",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 706509,
+        "destination": 1454851,
+        "destinationSteady": 672771
+      }
+    },
+    {
+      "origin": "Facebook",
+      "destination": "Jon_Ossoff",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 528215,
+        "destination": 2027671,
+        "destinationSteady": 314587
+      }
+    },
+    {
+      "origin": "MobLand",
+      "destination": "Patrick_Stewart",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 1093617,
+        "destination": 1042430,
+        "destinationSteady": 132821
+      }
+    },
+    {
+      "origin": "Instagram",
+      "destination": "WhatsApp",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 1,
+      "views": {
+        "origin": 514521,
+        "destination": 562914,
+        "destinationSteady": 257977
+      }
+    },
+    {
+      "origin": "2026_Iran_war",
+      "destination": "Sam_Altman",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 508828,
+        "destination": 518876,
+        "destinationSteady": 366226
+      }
+    },
+    {
+      "origin": "Inde_Navarrette",
+      "destination": "Barack_Obama",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 734860,
+        "destination": 645109,
+        "destinationSteady": 418512
+      }
+    },
+    {
+      "origin": "Zohran_Mamdani",
       "destination": "Theranos",
       "viewRange": [
         500000,
         100000000
       ],
       "difficulty": "easy",
-      "dist": 5,
-      "views": {
-        "origin": 512168,
-        "destination": 727019,
-        "destinationSteady": 39470
-      }
-    },
-    {
-      "origin": "Elizabeth_Holmes",
-      "destination": "Disclosure_Day",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 2906469,
-        "destination": 508427,
-        "destinationSteady": 286161
-      }
-    },
-    {
-      "origin": "United_States",
-      "destination": "Ted_Lasso",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
       "dist": 3,
       "views": {
-        "origin": 1546070,
-        "destination": 933182,
-        "destinationSteady": 933182
+        "origin": 741579,
+        "destination": 628740,
+        "destinationSteady": 586774
       }
     },
     {
-      "origin": "Alan_Ritchson",
-      "destination": "MobLand",
+      "origin": "Michael_Jackson",
+      "destination": "Google",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 1,
+      "views": {
+        "origin": 600510,
+        "destination": 585143,
+        "destinationSteady": 555461
+      }
+    },
+    {
+      "origin": "YouTube",
+      "destination": "Anna's_Archive",
       "viewRange": [
         500000,
         100000000
@@ -402,14 +477,44 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 526774,
-        "destination": 793038,
-        "destinationSteady": 128750
+        "origin": 1079778,
+        "destination": 1126026,
+        "destinationSteady": 1126026
       }
     },
     {
-      "origin": "Chris_Hansen",
-      "destination": "Florence_Pugh",
+      "origin": "Phil_Collins",
+      "destination": "United_States",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 1,
+      "views": {
+        "origin": 547274,
+        "destination": 914144,
+        "destinationSteady": 914144
+      }
+    },
+    {
+      "origin": "Matthew_Perry",
+      "destination": "Anirudh_Ravichander",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 773269,
+        "destination": 516562,
+        "destinationSteady": 74660
+      }
+    },
+    {
+      "origin": "Wiki",
+      "destination": "YouTube",
       "viewRange": [
         500000,
         100000000
@@ -417,14 +522,29 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 815076,
-        "destination": 1180749,
-        "destinationSteady": 348739
+        "origin": 515426,
+        "destination": 1079778,
+        "destinationSteady": 1074039
       }
     },
     {
-      "origin": "Elon_Musk",
-      "destination": "Dakota_Johnson",
+      "origin": "2026_Iran_war",
+      "destination": "Anirudh_Ravichander",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 508828,
+        "destination": 516562,
+        "destinationSteady": 74660
+      }
+    },
+    {
+      "origin": "Amy_Acton",
+      "destination": "Jon_Ossoff",
       "viewRange": [
         500000,
         100000000
@@ -432,14 +552,29 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 779593,
-        "destination": 1248713,
-        "destinationSteady": 316446
+        "origin": 575680,
+        "destination": 2027671,
+        "destinationSteady": 314587
       }
     },
     {
-      "origin": "Taylor_Swift",
-      "destination": "Keri_Russell",
+      "origin": "Ansel_Adams",
+      "destination": "Godzilla_Minus_Zero",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 2783449,
+        "destination": 1739282,
+        "destinationSteady": 249505
+      }
+    },
+    {
+      "origin": "Zohran_Mamdani",
+      "destination": "United_States",
       "viewRange": [
         500000,
         100000000
@@ -447,14 +582,14 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 528143,
-        "destination": 650065,
-        "destinationSteady": 440290
+        "origin": 741579,
+        "destination": 914144,
+        "destinationSteady": 914144
       }
     },
     {
-      "origin": "Instagram",
-      "destination": "Madonna",
+      "origin": "Michael_Jackson",
+      "destination": "Vivek_Ramaswamy",
       "viewRange": [
         500000,
         100000000
@@ -462,59 +597,14 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 900764,
-        "destination": 535838,
-        "destinationSteady": 336900
+        "origin": 600510,
+        "destination": 573812,
+        "destinationSteady": 154726
       }
     },
     {
-      "origin": "Instagram",
-      "destination": "Julia_Stiles",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 900764,
-        "destination": 693135,
-        "destinationSteady": 114477
-      }
-    },
-    {
-      "origin": "American_Horror_Story",
-      "destination": "Nathan_Fielder",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 615520,
-        "destination": 983888,
-        "destinationSteady": 34147
-      }
-    },
-    {
-      "origin": "Facebook",
-      "destination": "Katseye",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 593935,
-        "destination": 600091,
-        "destinationSteady": 549971
-      }
-    },
-    {
-      "origin": "Ella_Langley",
-      "destination": "Lionel_Messi",
+      "origin": "Abdul_El-Sayed",
+      "destination": "WhatsApp",
       "viewRange": [
         500000,
         100000000
@@ -522,9 +612,9 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 546159,
-        "destination": 658886,
-        "destinationSteady": 646157
+        "origin": 4786147,
+        "destination": 562914,
+        "destinationSteady": 257977
       }
     },
     {
@@ -537,14 +627,14 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 704403,
-        "destination": 713336,
-        "destinationSteady": 349137
+        "origin": 526125,
+        "destination": 1029215,
+        "destinationSteady": 503911
       }
     },
     {
-      "origin": "Hayden_Panettiere",
-      "destination": "Instagram",
+      "origin": "Arnold_Schwarzenegger",
+      "destination": "Avengers:_Doomsday",
       "viewRange": [
         500000,
         100000000
@@ -552,29 +642,29 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 542783,
-        "destination": 900764,
-        "destinationSteady": 599879
+        "origin": 519628,
+        "destination": 1454851,
+        "destinationSteady": 672771
       }
     },
     {
-      "origin": "World_War_II",
-      "destination": "Dolly_Parton",
+      "origin": "Jennifer_Lawrence",
+      "destination": "Robert_De_Niro",
       "viewRange": [
         500000,
         100000000
       ],
       "difficulty": "easy",
-      "dist": 3,
+      "dist": 1,
       "views": {
-        "origin": 638789,
-        "destination": 550430,
-        "destinationSteady": 231595
+        "origin": 706509,
+        "destination": 503037,
+        "destinationSteady": 282407
       }
     },
     {
-      "origin": "Ansel_Adams",
-      "destination": "Slow_Horses",
+      "origin": "Hunter_Schafer",
+      "destination": "Kimi_Antonelli",
       "viewRange": [
         500000,
         100000000
@@ -582,538 +672,13 @@
       "difficulty": "easy",
       "dist": 4,
       "views": {
-        "origin": 2229599,
-        "destination": 1179791,
-        "destinationSteady": 286054
-      }
-    },
-    {
-      "origin": "ChatGPT",
-      "destination": "YouTube",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 1799655,
-        "destination": 1262998,
-        "destinationSteady": 1025169
-      }
-    },
-    {
-      "origin": "Artificial_intelligence",
-      "destination": "Heath_Ledger",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 545695,
-        "destination": 571409,
-        "destinationSteady": 327663
-      }
-    },
-    {
-      "origin": "Donald_Trump",
-      "destination": "Artificial_intelligence",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 1,
-      "views": {
-        "origin": 1000354,
-        "destination": 545695,
-        "destinationSteady": 342151
+        "origin": 960524,
+        "destination": 696644,
+        "destinationSteady": 298701
       }
     },
     {
       "origin": "Anna's_Archive",
-      "destination": "Widow's_Bay",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 1881763,
-        "destination": 627346,
-        "destinationSteady": 627346
-      }
-    },
-    {
-      "origin": "Google",
-      "destination": "Facebook",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 1,
-      "views": {
-        "origin": 582604,
-        "destination": 593935,
-        "destinationSteady": 505433
-      }
-    },
-    {
-      "origin": "Tom_Cruise",
-      "destination": "Google",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 630490,
-        "destination": 582604,
-        "destinationSteady": 518239
-      }
-    },
-    {
-      "origin": "Cristiano_Ronaldo",
-      "destination": "2026_Iran_war",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 828742,
-        "destination": 561471,
-        "destinationSteady": 561471
-      }
-    },
-    {
-      "origin": "Sydney_Sweeney",
-      "destination": "Abdul_El-Sayed",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 655679,
-        "destination": 1070147,
-        "destinationSteady": 554575
-      }
-    },
-    {
-      "origin": "Benjamin_Netanyahu",
-      "destination": "Matthew_Rhys",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 632536,
-        "destination": 517164,
-        "destinationSteady": 508441
-      }
-    },
-    {
-      "origin": "Facebook",
-      "destination": "Matthew_McConaughey",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 593935,
-        "destination": 744343,
-        "destinationSteady": 330046
-      }
-    },
-    {
-      "origin": "Ben_Affleck",
-      "destination": "Sarah_Paulson",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 589309,
-        "destination": 502628,
-        "destinationSteady": 142933
-      }
-    },
-    {
-      "origin": "Michael_Jackson",
-      "destination": "James_Talarico",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 600468,
-        "destination": 814492,
-        "destinationSteady": 282982
-      }
-    },
-    {
-      "origin": "2026_Asian_Games",
-      "destination": "Alan_Ritchson",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 4,
-      "views": {
-        "origin": 2798617,
-        "destination": 526774,
-        "destinationSteady": 526774
-      }
-    },
-    {
-      "origin": "Theranos",
-      "destination": "Taylor_Swift",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 727019,
-        "destination": 528143,
-        "destinationSteady": 368426
-      }
-    },
-    {
-      "origin": "United_States",
-      "destination": "Katseye",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 1546070,
-        "destination": 600091,
-        "destinationSteady": 549971
-      }
-    },
-    {
-      "origin": "Madonna",
-      "destination": "Heath_Ledger",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 535838,
-        "destination": 571409,
-        "destinationSteady": 327663
-      }
-    },
-    {
-      "origin": "Nathan_Fielder",
-      "destination": "Ben_Affleck",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 983888,
-        "destination": 589309,
-        "destinationSteady": 254407
-      }
-    },
-    {
-      "origin": "Elizabeth_Holmes",
-      "destination": "Lionel_Messi",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 2906469,
-        "destination": 658886,
-        "destinationSteady": 646157
-      }
-    },
-    {
-      "origin": "Matthew_McConaughey",
-      "destination": "Anne_Hathaway",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 1,
-      "views": {
-        "origin": 744343,
-        "destination": 704403,
-        "destinationSteady": 569700
-      }
-    },
-    {
-      "origin": "MobLand",
-      "destination": "Sydney_Sweeney",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 793038,
-        "destination": 655679,
-        "destinationSteady": 356406
-      }
-    },
-    {
-      "origin": "YouTube",
-      "destination": "Ansel_Adams",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 1262998,
-        "destination": 2229599,
-        "destinationSteady": 1037964
-      }
-    },
-    {
-      "origin": "Hayden_Panettiere",
-      "destination": "Avengers:_Endgame",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 542783,
-        "destination": 941177,
-        "destinationSteady": 383323
-      }
-    },
-    {
-      "origin": "Julia_Stiles",
-      "destination": "Widow's_Bay",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 693135,
-        "destination": 627346,
-        "destinationSteady": 627346
-      }
-    },
-    {
-      "origin": "Dakota_Johnson",
-      "destination": "Dolly_Parton",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 1248713,
-        "destination": 550430,
-        "destinationSteady": 231595
-      }
-    },
-    {
-      "origin": "Chris_Hansen",
-      "destination": "Artificial_intelligence",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 815076,
-        "destination": 545695,
-        "destinationSteady": 342151
-      }
-    },
-    {
-      "origin": "Abdul_El-Sayed",
-      "destination": "Disclosure_Day",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 1070147,
-        "destination": 508427,
-        "destinationSteady": 286161
-      }
-    },
-    {
-      "origin": "Instagram",
-      "destination": "Cristiano_Ronaldo",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 1,
-      "views": {
-        "origin": 900764,
-        "destination": 828742,
-        "destinationSteady": 625019
-      }
-    },
-    {
-      "origin": "ChatGPT",
-      "destination": "Forgotten_Island",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 1799655,
-        "destination": 851164,
-        "destinationSteady": 101332
-      }
-    },
-    {
-      "origin": "Elon_Musk",
-      "destination": "James_Talarico",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 779593,
-        "destination": 814492,
-        "destinationSteady": 282982
-      }
-    },
-    {
-      "origin": "Avengers:_Doomsday",
-      "destination": "American_Horror_Story",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 741251,
-        "destination": 615520,
-        "destinationSteady": 270735
-      }
-    },
-    {
-      "origin": "Keri_Russell",
-      "destination": "Tom_Cruise",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 650065,
-        "destination": 630490,
-        "destinationSteady": 464982
-      }
-    },
-    {
-      "origin": "Anna's_Archive",
-      "destination": "World_War_II",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 1881763,
-        "destination": 638789,
-        "destinationSteady": 589723
-      }
-    },
-    {
-      "origin": "Florence_Pugh",
-      "destination": "Jeff_Bezos",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 2,
-      "views": {
-        "origin": 1180749,
-        "destination": 1474644,
-        "destinationSteady": 879234
-      }
-    },
-    {
-      "origin": "2026_Asian_Games",
-      "destination": "Sarah_Paulson",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 2798617,
-        "destination": 502628,
-        "destinationSteady": 142933
-      }
-    },
-    {
-      "origin": "2026_Iran_war",
-      "destination": "Ella_Langley",
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "dist": 3,
-      "views": {
-        "origin": 561471,
-        "destination": 546159,
-        "destinationSteady": 467097
-      }
-    },
-    {
-      "origin": "Mandaadi",
       "destination": "Zendaya",
       "viewRange": [
         500000,
@@ -1122,14 +687,14 @@
       "difficulty": "easy",
       "dist": 3,
       "views": {
-        "origin": 512168,
-        "destination": 504531,
-        "destinationSteady": 504531
+        "origin": 1126026,
+        "destination": 513918,
+        "destinationSteady": 502545
       }
     },
     {
-      "origin": "Slow_Horses",
-      "destination": "Michael_Jackson",
+      "origin": "Muhammad_Ali",
+      "destination": "Facebook",
       "viewRange": [
         500000,
         100000000
@@ -1137,29 +702,89 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 1179791,
-        "destination": 600468,
-        "destinationSteady": 600468
+        "origin": 600661,
+        "destination": 528215,
+        "destinationSteady": 511096
       }
     },
     {
-      "origin": "Woody_Harrelson",
-      "destination": "Donald_Trump",
+      "origin": "Russell_Brand",
+      "destination": "Sam_Altman",
       "viewRange": [
         500000,
         100000000
       ],
       "difficulty": "easy",
-      "dist": 1,
+      "dist": 2,
       "views": {
-        "origin": 688386,
-        "destination": 1000354,
-        "destinationSteady": 886741
+        "origin": 4366461,
+        "destination": 518876,
+        "destinationSteady": 366226
       }
     },
     {
-      "origin": "Benjamin_Netanyahu",
-      "destination": "Sylvester_Stallone",
+      "origin": "Theranos",
+      "destination": "ChatGPT",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 628740,
+        "destination": 1598637,
+        "destinationSteady": 1598637
+      }
+    },
+    {
+      "origin": "Google",
+      "destination": "Johnny_Flynn",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 585143,
+        "destination": 764542,
+        "destinationSteady": 103129
+      }
+    },
+    {
+      "origin": "Mckenna_Grace",
+      "destination": "Tom_Hardy",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 1192454,
+        "destination": 573255,
+        "destinationSteady": 386658
+      }
+    },
+    {
+      "origin": "VisionQuest",
+      "destination": "Miley_Cyrus",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 1487777,
+        "destination": 637252,
+        "destinationSteady": 280902
+      }
+    },
+    {
+      "origin": "Jailer_2",
+      "destination": "Robert_Pattinson",
       "viewRange": [
         500000,
         100000000
@@ -1167,13 +792,388 @@
       "difficulty": "easy",
       "dist": 3,
       "views": {
-        "origin": 632536,
-        "destination": 713336,
-        "destinationSteady": 349137
+        "origin": 1793529,
+        "destination": 3650631,
+        "destinationSteady": 324860
       }
     },
     {
-      "origin": "Ted_Lasso",
+      "origin": "Instagram",
+      "destination": "Pete_Hegseth",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 514521,
+        "destination": 831976,
+        "destinationSteady": 328745
+      }
+    },
+    {
+      "origin": "James_Talarico",
+      "destination": "Slow_Horses",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 2764538,
+        "destination": 630939,
+        "destinationSteady": 630939
+      }
+    },
+    {
+      "origin": "Florence_Pugh",
+      "destination": "Johnny_Depp",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 555318,
+        "destination": 527926,
+        "destinationSteady": 304729
+      }
+    },
+    {
+      "origin": "Adolf_Hitler",
+      "destination": "Ella_Langley",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 516329,
+        "destination": 563594,
+        "destinationSteady": 386530
+      }
+    },
+    {
+      "origin": "World_War_II",
+      "destination": "Nathan_Fielder",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 577549,
+        "destination": 965936,
+        "destinationSteady": 843378
+      }
+    },
+    {
+      "origin": "Kirk_Cousins",
+      "destination": "Elizabeth_Holmes",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 3,
+      "views": {
+        "origin": 815092,
+        "destination": 2770925,
+        "destinationSteady": 2770925
+      }
+    },
+    {
+      "origin": "La_bola_negra",
+      "destination": "Donald_Trump",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 514010,
+        "destination": 1348627,
+        "destinationSteady": 1048636
+      }
+    },
+    {
+      "origin": "Cleopatra",
+      "destination": "Pierce_Brosnan",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 3,
+      "views": {
+        "origin": 573903,
+        "destination": 585436,
+        "destinationSteady": 317587
+      }
+    },
+    {
+      "origin": "Matthew_Perry",
+      "destination": "Patrick_Stewart",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 773269,
+        "destination": 1042430,
+        "destinationSteady": 132821
+      }
+    },
+    {
+      "origin": "Elon_Musk",
+      "destination": "Benjamin_Netanyahu",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 712389,
+        "destination": 576320,
+        "destinationSteady": 576320
+      }
+    },
+    {
+      "origin": "Drishyam:_The_Conclusion",
+      "destination": "Anthony_Bourdain",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 5,
+      "views": {
+        "origin": 585477,
+        "destination": 524874,
+        "destinationSteady": 323640
+      }
+    },
+    {
+      "origin": "Wiki",
+      "destination": "WhatsApp",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 515426,
+        "destination": 562914,
+        "destinationSteady": 257977
+      }
+    },
+    {
+      "origin": "Hunter_Schafer",
+      "destination": "Sylvester_Stallone",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 960524,
+        "destination": 1029215,
+        "destinationSteady": 503911
+      }
+    },
+    {
+      "origin": "Phil_Collins",
+      "destination": "Kimi_Antonelli",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 547274,
+        "destination": 696644,
+        "destinationSteady": 298701
+      }
+    },
+    {
+      "origin": "Anirudh_Ravichander",
+      "destination": "Avengers:_Doomsday",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 4,
+      "views": {
+        "origin": 516562,
+        "destination": 1454851,
+        "destinationSteady": 672771
+      }
+    },
+    {
+      "origin": "Anna's_Archive",
+      "destination": "Donald_Trump",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 1126026,
+        "destination": 1348627,
+        "destinationSteady": 1048636
+      }
+    },
+    {
+      "origin": "Google",
+      "destination": "Zohran_Mamdani",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 585143,
+        "destination": 741579,
+        "destinationSteady": 400917
+      }
+    },
+    {
+      "origin": "Russell_Brand",
+      "destination": "Ella_Langley",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 4366461,
+        "destination": 563594,
+        "destinationSteady": 386530
+      }
+    },
+    {
+      "origin": "Cleopatra",
+      "destination": "Cristiano_Ronaldo",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 3,
+      "views": {
+        "origin": 573903,
+        "destination": 727572,
+        "destinationSteady": 715471
+      }
+    },
+    {
+      "origin": "Tom_Hardy",
+      "destination": "Theranos",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 3,
+      "views": {
+        "origin": 573255,
+        "destination": 628740,
+        "destinationSteady": 586774
+      }
+    },
+    {
+      "origin": "VisionQuest",
+      "destination": "Arnold_Schwarzenegger",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 1487777,
+        "destination": 519628,
+        "destinationSteady": 342894
+      }
+    },
+    {
+      "origin": "Slow_Horses",
+      "destination": "ChatGPT",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 2,
+      "views": {
+        "origin": 630939,
+        "destination": 1598637,
+        "destinationSteady": 1598637
+      }
+    },
+    {
+      "origin": "Jennifer_Lawrence",
+      "destination": "Miley_Cyrus",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 1,
+      "views": {
+        "origin": 706509,
+        "destination": 637252,
+        "destinationSteady": 280902
+      }
+    },
+    {
+      "origin": "Pierce_Brosnan",
+      "destination": "Abdul_El-Sayed",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 3,
+      "views": {
+        "origin": 585436,
+        "destination": 4786147,
+        "destinationSteady": 473845
+      }
+    },
+    {
+      "origin": "Drishyam:_The_Conclusion",
+      "destination": "Benjamin_Netanyahu",
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "dist": 3,
+      "views": {
+        "origin": 585477,
+        "destination": 576320,
+        "destinationSteady": 576320
+      }
+    },
+    {
+      "origin": "Anne_Hathaway",
       "destination": "Instagram",
       "viewRange": [
         500000,
@@ -1182,59 +1182,29 @@
       "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 933182,
-        "destination": 900764,
-        "destinationSteady": 599879
+        "origin": 526125,
+        "destination": 514521,
+        "destinationSteady": 514521
       }
     },
     {
-      "origin": "Vinnie_Jones",
-      "destination": "Steve_Jobs",
+      "origin": "Zendaya",
+      "destination": "Robert_De_Niro",
       "viewRange": [
-        50000,
-        500000
+        500000,
+        100000000
       ],
-      "difficulty": "medium",
-      "dist": 3,
-      "views": {
-        "origin": 261904,
-        "destination": 312706,
-        "destinationSteady": 285174
-      }
-    },
-    {
-      "origin": "Bruce_Willis",
-      "destination": "Wladimir_Klitschko",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
+      "difficulty": "easy",
       "dist": 2,
       "views": {
-        "origin": 372375,
-        "destination": 122491,
-        "destinationSteady": 122491
+        "origin": 513918,
+        "destination": 503037,
+        "destinationSteady": 282407
       }
     },
     {
-      "origin": "Jean_Grey",
-      "destination": "Kenneth_Branagh",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 116928,
-        "destination": 185504,
-        "destinationSteady": 185504
-      }
-    },
-    {
-      "origin": "Ferran_Torres",
-      "destination": "Mariska_Hargitay",
+      "origin": "Neymar",
+      "destination": "RJ_Mitte",
       "viewRange": [
         50000,
         500000
@@ -1242,29 +1212,14 @@
       "difficulty": "medium",
       "dist": 4,
       "views": {
-        "origin": 104250,
-        "destination": 229654,
-        "destinationSteady": 185715
+        "origin": 174528,
+        "destination": 284611,
+        "destinationSteady": 59139
       }
     },
     {
-      "origin": "Wiki",
-      "destination": "Australia",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 406884,
-        "destination": 292506,
-        "destinationSteady": 292506
-      }
-    },
-    {
-      "origin": "Jacob_Elordi",
-      "destination": "Dungeon_Crawler_Carl",
+      "origin": "Kimberly_Guilfoyle",
+      "destination": "Lacey_Chabert",
       "viewRange": [
         50000,
         500000
@@ -1272,29 +1227,14 @@
       "difficulty": "medium",
       "dist": 3,
       "views": {
-        "origin": 303006,
-        "destination": 437927,
-        "destinationSteady": 421804
+        "origin": 113923,
+        "destination": 177518,
+        "destinationSteady": 89887
       }
     },
     {
-      "origin": "Electronic_Arts",
-      "destination": "Michelle_Trachtenberg",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 3,
-      "views": {
-        "origin": 69302,
-        "destination": 152111,
-        "destinationSteady": 152111
-      }
-    },
-    {
-      "origin": "Vivek_Ramaswamy",
-      "destination": "John_Leguizamo",
+      "origin": "Rebecca_Hall",
+      "destination": "Andy_Burnham",
       "viewRange": [
         50000,
         500000
@@ -1302,14 +1242,14 @@
       "difficulty": "medium",
       "dist": 2,
       "views": {
-        "origin": 416602,
-        "destination": 121035,
-        "destinationSteady": 121035
+        "origin": 187143,
+        "destination": 284087,
+        "destinationSteady": 284087
       }
     },
     {
-      "origin": "Millie_Bobby_Brown",
-      "destination": "Taika_Waititi",
+      "origin": "Tom_Brady",
+      "destination": "American_Horror_Story",
       "viewRange": [
         50000,
         500000
@@ -1317,134 +1257,14 @@
       "difficulty": "medium",
       "dist": 2,
       "views": {
-        "origin": 197985,
-        "destination": 168517,
-        "destinationSteady": 123209
+        "origin": 322019,
+        "destination": 144518,
+        "destinationSteady": 144518
       }
     },
     {
-      "origin": "Cockroach_Janta_Party",
-      "destination": "Elizabeth_II",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 197158,
-        "destination": 454681,
-        "destinationSteady": 454681
-      }
-    },
-    {
-      "origin": "Inception",
-      "destination": "Ed_Sheeran",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 100074,
-        "destination": 187102,
-        "destinationSteady": 147022
-      }
-    },
-    {
-      "origin": "Robert_Lewandowski",
-      "destination": "Lisa_Marie_Presley",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 3,
-      "views": {
-        "origin": 162039,
-        "destination": 234551,
-        "destinationSteady": 234551
-      }
-    },
-    {
-      "origin": "Kristin_Chenoweth",
-      "destination": "Freddie_Mercury",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 90286,
-        "destination": 307916,
-        "destinationSteady": 282151
-      }
-    },
-    {
-      "origin": "Caitlyn_Jenner",
-      "destination": "The_Backrooms",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 3,
-      "views": {
-        "origin": 267567,
-        "destination": 276871,
-        "destinationSteady": 169926
-      }
-    },
-    {
-      "origin": "Evil_Dead",
-      "destination": "Kim_Kardashian",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 173441,
-        "destination": 372169,
-        "destinationSteady": 213923
-      }
-    },
-    {
-      "origin": "FC_Bayern_Munich",
-      "destination": "Yandex",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 104544,
-        "destination": 211269,
-        "destinationSteady": 175530
-      }
-    },
-    {
-      "origin": "Emma_D'Arcy",
-      "destination": "Tupac_Shakur",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 3,
-      "views": {
-        "origin": 183102,
-        "destination": 247451,
-        "destinationSteady": 247451
-      }
-    },
-    {
-      "origin": "Minka_Kelly",
-      "destination": "Tenzing_Norgay",
+      "origin": "Nick_Saban",
+      "destination": "Katie_Zacharia",
       "viewRange": [
         50000,
         500000
@@ -1452,14 +1272,29 @@
       "difficulty": "medium",
       "dist": 4,
       "views": {
-        "origin": 127274,
-        "destination": 439278,
-        "destinationSteady": 55862
+        "origin": 220370,
+        "destination": 166821,
+        "destinationSteady": 166821
       }
     },
     {
-      "origin": "United_Kingdom",
-      "destination": "Zoey_Deutch",
+      "origin": "Vicky_Krieps",
+      "destination": "Lionel_Messi",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 57047,
+        "destination": 367873,
+        "destinationSteady": 367873
+      }
+    },
+    {
+      "origin": "Al_Jardine",
+      "destination": "Christian_McCaffrey",
       "viewRange": [
         50000,
         500000
@@ -1467,44 +1302,14 @@
       "difficulty": "medium",
       "dist": 3,
       "views": {
-        "origin": 475742,
-        "destination": 160695,
-        "destinationSteady": 160695
+        "origin": 213223,
+        "destination": 209666,
+        "destinationSteady": 119622
       }
     },
     {
-      "origin": "Kevin_Keegan",
-      "destination": "Christopher_Nolan",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 67067,
-        "destination": 235097,
-        "destinationSteady": 235097
-      }
-    },
-    {
-      "origin": "Cleopatra",
-      "destination": "Helen_of_Troy",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 454764,
-        "destination": 65439,
-        "destinationSteady": 65439
-      }
-    },
-    {
-      "origin": "Houthis",
-      "destination": "UFC_331",
+      "origin": "Miranda_Hart",
+      "destination": "Cindy_Crawford",
       "viewRange": [
         50000,
         500000
@@ -1512,14 +1317,44 @@
       "difficulty": "medium",
       "dist": 4,
       "views": {
-        "origin": 441689,
-        "destination": 87168,
-        "destinationSteady": 87168
+        "origin": 117820,
+        "destination": 74586,
+        "destinationSteady": 74586
       }
     },
     {
-      "origin": "Nicole_Kidman",
-      "destination": "Charlize_Theron",
+      "origin": "Selma_Blair",
+      "destination": "Gavin_Newsom",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 98684,
+        "destination": 404626,
+        "destinationSteady": 160379
+      }
+    },
+    {
+      "origin": "Walter_Koenig",
+      "destination": "Doctor_Doom",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 116691,
+        "destination": 295965,
+        "destinationSteady": 139305
+      }
+    },
+    {
+      "origin": "Jennifer_Connelly",
+      "destination": "Catherine_Zeta-Jones",
       "viewRange": [
         50000,
         500000
@@ -1527,14 +1362,104 @@
       "difficulty": "medium",
       "dist": 1,
       "views": {
-        "origin": 450384,
-        "destination": 227570,
-        "destinationSteady": 227570
+        "origin": 335176,
+        "destination": 250781,
+        "destinationSteady": 246308
       }
     },
     {
-      "origin": "Timothy_Olyphant",
-      "destination": "Sergio_Ramos",
+      "origin": "UEFA_Nations_League",
+      "destination": "Dexter:_Resurrection",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 395235,
+        "destination": 426357,
+        "destinationSteady": 175727
+      }
+    },
+    {
+      "origin": "Franz_Joseph_I",
+      "destination": "Bruce_Willis",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 409707,
+        "destination": 408356,
+        "destinationSteady": 383979
+      }
+    },
+    {
+      "origin": "Ballon_d'Or",
+      "destination": "Jyothika",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 144662,
+        "destination": 95853,
+        "destinationSteady": 76395
+      }
+    },
+    {
+      "origin": "Alan_Ritchson",
+      "destination": "Heath_Ledger",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 358305,
+        "destination": 291611,
+        "destinationSteady": 291611
+      }
+    },
+    {
+      "origin": "Mike_Tyson",
+      "destination": "Xi_Jinping",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 397763,
+        "destination": 302902,
+        "destinationSteady": 214609
+      }
+    },
+    {
+      "origin": "Fernando_Mendoza",
+      "destination": "Gillian_Anderson",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 391628,
+        "destination": 205347,
+        "destinationSteady": 205347
+      }
+    },
+    {
+      "origin": "Ramayana",
+      "destination": "Maria_von_Trapp",
       "viewRange": [
         50000,
         500000
@@ -1542,164 +1467,14 @@
       "difficulty": "medium",
       "dist": 3,
       "views": {
-        "origin": 140839,
-        "destination": 70001,
-        "destinationSteady": 70001
+        "origin": 481606,
+        "destination": 63223,
+        "destinationSteady": 30291
       }
     },
     {
-      "origin": "Mia_Goth",
-      "destination": "Norway",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 323164,
-        "destination": 147186,
-        "destinationSteady": 147186
-      }
-    },
-    {
-      "origin": "UEFA_Champions_League",
-      "destination": "Cocktail_2",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 4,
-      "views": {
-        "origin": 233311,
-        "destination": 73290,
-        "destinationSteady": 73290
-      }
-    },
-    {
-      "origin": "Dani_Olmo",
-      "destination": "Miranda_Hart",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 4,
-      "views": {
-        "origin": 66609,
-        "destination": 403946,
-        "destinationSteady": 35709
-      }
-    },
-    {
-      "origin": "Robert_Kraft",
-      "destination": "George_Washington",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 101793,
-        "destination": 263472,
-        "destinationSteady": 263472
-      }
-    },
-    {
-      "origin": "Clayface",
-      "destination": "Shakira",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 202961,
-        "destination": 219672,
-        "destinationSteady": 206099
-      }
-    },
-    {
-      "origin": "Spider-Man_in_film",
-      "destination": "Toy_Story_5",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 116566,
-        "destination": 388545,
-        "destinationSteady": 287329
-      }
-    },
-    {
-      "origin": "IShowSpeed",
-      "destination": "Neagley",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 96250,
-        "destination": 430279,
-        "destinationSteady": 104486
-      }
-    },
-    {
-      "origin": "Diego_Maradona",
-      "destination": "LeBron_James",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 116152,
-        "destination": 447968,
-        "destinationSteady": 250183
-      }
-    },
-    {
-      "origin": "Travis_Kelce",
-      "destination": "Evil_Dead_Rise",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 4,
-      "views": {
-        "origin": 285758,
-        "destination": 136769,
-        "destinationSteady": 86403
-      }
-    },
-    {
-      "origin": "Sam_Altman",
-      "destination": "Michael_Carrick",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 4,
-      "views": {
-        "origin": 403172,
-        "destination": 107472,
-        "destinationSteady": 96138
-      }
-    },
-    {
-      "origin": "Charlie_Kirk",
-      "destination": "Kris_Jenner",
+      "origin": "United_Kingdom",
+      "destination": "Ryan_Gosling",
       "viewRange": [
         50000,
         500000
@@ -1707,14 +1482,254 @@
       "difficulty": "medium",
       "dist": 3,
       "views": {
-        "origin": 343226,
-        "destination": 214807,
-        "destinationSteady": 116063
+        "origin": 441961,
+        "destination": 307291,
+        "destinationSteady": 277981
       }
     },
     {
-      "origin": "Nirmal_Purja",
-      "destination": "Ronaldinho",
+      "origin": "Nidal_Hasan",
+      "destination": "Marie_Antoinette",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 141407,
+        "destination": 246550,
+        "destinationSteady": 215691
+      }
+    },
+    {
+      "origin": "Forgotten_Island",
+      "destination": "World_Chess_Championship",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 206401,
+        "destination": 126612,
+        "destinationSteady": 38995
+      }
+    },
+    {
+      "origin": "Practical_Magic",
+      "destination": "Nicki_Minaj",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 69412,
+        "destination": 233647,
+        "destinationSteady": 187414
+      }
+    },
+    {
+      "origin": "Dennis_Wilson",
+      "destination": "Artificial_intelligence",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 212986,
+        "destination": 408293,
+        "destinationSteady": 408293
+      }
+    },
+    {
+      "origin": "Blade_Runner_2049",
+      "destination": "Dick_Van_Dyke",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 250051,
+        "destination": 289753,
+        "destinationSteady": 225616
+      }
+    },
+    {
+      "origin": "Todd_Monken",
+      "destination": "Emmy_Rossum",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 53077,
+        "destination": 160952,
+        "destinationSteady": 160952
+      }
+    },
+    {
+      "origin": "Jair_Bolsonaro",
+      "destination": "Milwaukee_Brewers",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 68454,
+        "destination": 74311,
+        "destinationSteady": 74311
+      }
+    },
+    {
+      "origin": "Paul_McCartney",
+      "destination": "Wordle",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 259786,
+        "destination": 400548,
+        "destinationSteady": 400548
+      }
+    },
+    {
+      "origin": "Carlos_Alcaraz",
+      "destination": "James_Acaster",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 213122,
+        "destination": 150566,
+        "destinationSteady": 150566
+      }
+    },
+    {
+      "origin": "Kaya_Scodelario",
+      "destination": "Olivia_Rodrigo",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 227180,
+        "destination": 345215,
+        "destinationSteady": 345215
+      }
+    },
+    {
+      "origin": "Neagley",
+      "destination": "Grover_Cleveland",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 99501,
+        "destination": 280928,
+        "destinationSteady": 85653
+      }
+    },
+    {
+      "origin": "Paul_Bettany",
+      "destination": "Student_List",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 292588,
+        "destination": 83410,
+        "destinationSteady": 83410
+      }
+    },
+    {
+      "origin": "Josh_Hartnett",
+      "destination": "Mike_Tomlin",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 232155,
+        "destination": 181047,
+        "destinationSteady": 171745
+      }
+    },
+    {
+      "origin": "Olivia_Wilde",
+      "destination": "Trinity_Rodman",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 417726,
+        "destination": 90082,
+        "destinationSteady": 53468
+      }
+    },
+    {
+      "origin": "Katseye",
+      "destination": "Eva_Marie_Saint",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 353404,
+        "destination": 54889,
+        "destinationSteady": 54889
+      }
+    },
+    {
+      "origin": "William_Shatner",
+      "destination": "Sydney_Sweeney",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 222615,
+        "destination": 360020,
+        "destinationSteady": 360020
+      }
+    },
+    {
+      "origin": "Aberfan_disaster",
+      "destination": "Mandaadi",
       "viewRange": [
         50000,
         500000
@@ -1722,104 +1737,14 @@
       "difficulty": "medium",
       "dist": 5,
       "views": {
-        "origin": 179399,
-        "destination": 117973,
-        "destinationSteady": 117973
+        "origin": 67198,
+        "destination": 83999,
+        "destinationSteady": 83999
       }
     },
     {
-      "origin": "Z-Library",
-      "destination": "Kenneth_Walker_III",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 4,
-      "views": {
-        "origin": 468875,
-        "destination": 176536,
-        "destinationSteady": 46307
-      }
-    },
-    {
-      "origin": "Practical_Magic_2",
-      "destination": "Peddi",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 5,
-      "views": {
-        "origin": 340322,
-        "destination": 88940,
-        "destinationSteady": 88940
-      }
-    },
-    {
-      "origin": "David_Beckham",
-      "destination": "Mikel_Merino",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 139772,
-        "destination": 52293,
-        "destinationSteady": 37660
-      }
-    },
-    {
-      "origin": "Guy_Ritchie",
-      "destination": "Eva_Mendes",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 373652,
-        "destination": 172459,
-        "destinationSteady": 172459
-      }
-    },
-    {
-      "origin": "Lainey_Wilson",
-      "destination": "Christina_Applegate",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 113217,
-        "destination": 241711,
-        "destinationSteady": 157162
-      }
-    },
-    {
-      "origin": "Call_of_Duty",
-      "destination": "Mohamed_Salah",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 4,
-      "views": {
-        "origin": 215401,
-        "destination": 144607,
-        "destinationSteady": 144607
-      }
-    },
-    {
-      "origin": "Michael_Olise",
-      "destination": "Rebecca_Hall",
+      "origin": "Drishyam_3",
+      "destination": "Vishwanath_&_Sons",
       "viewRange": [
         50000,
         500000
@@ -1827,14 +1752,29 @@
       "difficulty": "medium",
       "dist": 3,
       "views": {
-        "origin": 209151,
-        "destination": 342939,
-        "destinationSteady": 143633
+        "origin": 72853,
+        "destination": 211692,
+        "destinationSteady": 211692
       }
     },
     {
-      "origin": "Zara_Larsson",
-      "destination": "Spain",
+      "origin": "Baththa",
+      "destination": "Karoline_Leavitt",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 471841,
+        "destination": 138999,
+        "destinationSteady": 138999
+      }
+    },
+    {
+      "origin": "Tyson_Fury",
+      "destination": "Celine_Dion",
       "viewRange": [
         50000,
         500000
@@ -1842,29 +1782,14 @@
       "difficulty": "medium",
       "dist": 2,
       "views": {
-        "origin": 277145,
-        "destination": 224057,
-        "destinationSteady": 214353
+        "origin": 201803,
+        "destination": 161700,
+        "destinationSteady": 161700
       }
     },
     {
-      "origin": "WhatsApp",
-      "destination": "Conor_McGregor",
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "dist": 2,
-      "views": {
-        "origin": 428790,
-        "destination": 105847,
-        "destinationSteady": 105847
-      }
-    },
-    {
-      "origin": "Spider-Man:_Homecoming",
-      "destination": "Lonzo_Ball",
+      "origin": "The_Hunting_Wives",
+      "destination": "Ambergris",
       "viewRange": [
         50000,
         500000
@@ -1872,14 +1797,14 @@
       "difficulty": "medium",
       "dist": 4,
       "views": {
-        "origin": 100343,
-        "destination": 111988,
-        "destinationSteady": 59149
+        "origin": 441670,
+        "destination": 100021,
+        "destinationSteady": 53258
       }
     },
     {
-      "origin": "Nobody_Wants_This",
-      "destination": "Chad_Michael_Murray",
+      "origin": "Madonna",
+      "destination": "Yaxel_Lendeborg",
       "viewRange": [
         50000,
         500000
@@ -1887,14 +1812,149 @@
       "difficulty": "medium",
       "dist": 3,
       "views": {
-        "origin": 105639,
-        "destination": 161536,
-        "destinationSteady": 126242
+        "origin": 256598,
+        "destination": 343537,
+        "destinationSteady": 16463
       }
     },
     {
-      "origin": "Laestrygonians",
-      "destination": "Elaine_Chao",
+      "origin": "Warren_Beatty",
+      "destination": "Lok_Sabha",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 148935,
+        "destination": 163182,
+        "destinationSteady": 107162
+      }
+    },
+    {
+      "origin": "Sandra_Bullock",
+      "destination": "Francisco_Franco",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 226433,
+        "destination": 142614,
+        "destinationSteady": 105358
+      }
+    },
+    {
+      "origin": "Houthis",
+      "destination": "Charlie_Hunnam",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 87529,
+        "destination": 165570,
+        "destinationSteady": 165570
+      }
+    },
+    {
+      "origin": "Chris_Pratt",
+      "destination": "Rajinikanth",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 363948,
+        "destination": 256628,
+        "destinationSteady": 88538
+      }
+    },
+    {
+      "origin": "Meet_the_Parents",
+      "destination": "JD_Vance",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 258648,
+        "destination": 499247,
+        "destinationSteady": 297978
+      }
+    },
+    {
+      "origin": "Pope_Leo_XIV",
+      "destination": "Disclosure_Day",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 381714,
+        "destination": 290794,
+        "destinationSteady": 263556
+      }
+    },
+    {
+      "origin": "George_Michael",
+      "destination": "The_Social_Reckoning",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 2,
+      "views": {
+        "origin": 356926,
+        "destination": 188542,
+        "destinationSteady": 188542
+      }
+    },
+    {
+      "origin": "Gadi_Eisenkot",
+      "destination": "Kim_Kardashian",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 3,
+      "views": {
+        "origin": 414177,
+        "destination": 278659,
+        "destinationSteady": 227708
+      }
+    },
+    {
+      "origin": "Charles_III",
+      "destination": "Marvel's_Wolverine",
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "dist": 4,
+      "views": {
+        "origin": 391640,
+        "destination": 55771,
+        "destinationSteady": 55771
+      }
+    },
+    {
+      "origin": "Andrew_the_Apostle",
+      "destination": "Mark_Tuan",
       "viewRange": [
         5000,
         50000
@@ -1902,29 +1962,59 @@
       "difficulty": "hard",
       "dist": 4,
       "views": {
-        "origin": 28935,
-        "destination": 34802,
-        "destinationSteady": 34802
+        "origin": 49587,
+        "destination": 28459,
+        "destinationSteady": 4757
       }
     },
     {
-      "origin": "Perez_Hilton",
-      "destination": "UEFA_Euro_2020",
+      "origin": "Yom_Kippur",
+      "destination": "Case_Keenum",
       "viewRange": [
         5000,
         50000
       ],
       "difficulty": "hard",
-      "dist": 2,
+      "dist": 4,
       "views": {
-        "origin": 31609,
-        "destination": 38417,
-        "destinationSteady": 32573
+        "origin": 18207,
+        "destination": 28084,
+        "destinationSteady": 28084
       }
     },
     {
-      "origin": "MetLife_Stadium",
-      "destination": "Francesca_Hong",
+      "origin": "UFC_331",
+      "destination": "Jessica_Pegula",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 4,
+      "views": {
+        "origin": 17754,
+        "destination": 41082,
+        "destinationSteady": 21089
+      }
+    },
+    {
+      "origin": "Shaun_Wright-Phillips",
+      "destination": "Tilcayo",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 4,
+      "views": {
+        "origin": 30299,
+        "destination": 34037,
+        "destinationSteady": 34037
+      }
+    },
+    {
+      "origin": "Justin_Verlander",
+      "destination": "Navi_Pillay",
       "viewRange": [
         5000,
         50000
@@ -1932,14 +2022,14 @@
       "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 32433,
-        "destination": 15166,
-        "destinationSteady": 15166
+        "origin": 34560,
+        "destination": 23893,
+        "destinationSteady": 23893
       }
     },
     {
-      "origin": "Jessica_Pegula",
-      "destination": "Christopher_Nolan_filmography",
+      "origin": "Karl_Deisseroth",
+      "destination": "Match_cut",
       "viewRange": [
         5000,
         50000
@@ -1947,284 +2037,29 @@
       "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 24924,
-        "destination": 44846,
-        "destinationSteady": 44846
+        "origin": 16388,
+        "destination": 27043,
+        "destinationSteady": 27043
       }
     },
     {
-      "origin": "Randolph_Mantooth",
+      "origin": "Duncan_Sheik",
       "destination": "Equal_Earth_projection",
       "viewRange": [
         5000,
         50000
       ],
       "difficulty": "hard",
-      "dist": 5,
-      "views": {
-        "origin": 33489,
-        "destination": 40541,
-        "destinationSteady": 4944
-      }
-    },
-    {
-      "origin": "Sonam_Wangchuk",
-      "destination": "Alexis_Mac_Allister",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 18499,
-        "destination": 44447,
-        "destinationSteady": 44447
-      }
-    },
-    {
-      "origin": "Menelaus",
-      "destination": "UFC_329",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 26677,
-        "destination": 19419,
-        "destinationSteady": 19419
-      }
-    },
-    {
-      "origin": "Nicki_Nicole",
-      "destination": "Folarin_Balogun",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 5,
-      "views": {
-        "origin": 16657,
-        "destination": 23257,
-        "destinationSteady": 23257
-      }
-    },
-    {
-      "origin": "Amy_Hunt",
-      "destination": "Polyphemus",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 18468,
-        "destination": 31930,
-        "destinationSteady": 31930
+        "origin": 24482,
+        "destination": 20153,
+        "destinationSteady": 20153
       }
     },
     {
-      "origin": "Anthony_Fauci",
-      "destination": "Lesbian_Space_Princess",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 46227,
-        "destination": 43971,
-        "destinationSteady": 43971
-      }
-    },
-    {
-      "origin": "Royce_White",
-      "destination": "Ben_Shelton",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 46850,
-        "destination": 42452,
-        "destinationSteady": 42452
-      }
-    },
-    {
-      "origin": "Ceuta",
-      "destination": "Jordan_Pickford",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 42331,
-        "destination": 45504,
-        "destinationSteady": 41021
-      }
-    },
-    {
-      "origin": "Richard_O'Sullivan",
-      "destination": "Pervez_Musharraf",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 5,
-      "views": {
-        "origin": 29031,
-        "destination": 48146,
-        "destinationSteady": 48146
-      }
-    },
-    {
-      "origin": "Mauricio_Pochettino",
-      "destination": "Iva_Jovic",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 39777,
-        "destination": 23405,
-        "destinationSteady": 23405
-      }
-    },
-    {
-      "origin": "Max_Holloway",
-      "destination": "Ryan_Fox",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 40754,
-        "destination": 12115,
-        "destinationSteady": 12115
-      }
-    },
-    {
-      "origin": "Costa_Concordia_disaster",
-      "destination": "Diogo_Jota",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 37840,
-        "destination": 43593,
-        "destinationSteady": 43593
-      }
-    },
-    {
-      "origin": "Nico_Williams",
-      "destination": "Arthur_Fery",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 30907,
-        "destination": 13908,
-        "destinationSteady": 13908
-      }
-    },
-    {
-      "origin": "Riesling",
-      "destination": "Alf-Inge_Haaland",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 20692,
-        "destination": 31211,
-        "destinationSteady": 31211
-      }
-    },
-    {
-      "origin": "Graham_Platner",
-      "destination": "Lionel_Scaloni",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 42294,
-        "destination": 23110,
-        "destinationSteady": 19334
-      }
-    },
-    {
-      "origin": "Harry_Brook",
-      "destination": "Telemachus",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 29445,
-        "destination": 26514,
-        "destinationSteady": 26514
-      }
-    },
-    {
-      "origin": "2026_Venezuela_earthquakes",
-      "destination": "Emma_Navarro",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 32443,
-        "destination": 12969,
-        "destinationSteady": 12969
-      }
-    },
-    {
-      "origin": "Vozinha",
-      "destination": "Wimbledon_Championships",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 39606,
-        "destination": 23206,
-        "destinationSteady": 23206
-      }
-    },
-    {
-      "origin": "Pedro_Porro",
-      "destination": "Little_Big_Town",
+      "origin": "2026_Asian_Games",
+      "destination": "Elena_Rybakina",
       "viewRange": [
         5000,
         50000
@@ -2232,59 +2067,29 @@
       "difficulty": "hard",
       "dist": 2,
       "views": {
-        "origin": 19150,
-        "destination": 29885,
-        "destinationSteady": 18960
+        "origin": 31148,
+        "destination": 46223,
+        "destinationSteady": 46223
       }
     },
     {
-      "origin": "Vinod_Khosla",
-      "destination": "Clytemnestra",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 40255,
-        "destination": 31927,
-        "destinationSteady": 31927
-      }
-    },
-    {
-      "origin": "Emma_Thomas",
+      "origin": "Katie_Taylor",
       "destination": "Frances_Tiafoe",
       "viewRange": [
         5000,
         50000
       ],
       "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 45464,
-        "destination": 17692,
-        "destinationSteady": 17692
-      }
-    },
-    {
-      "origin": "Operation_Safed_Sagar",
-      "destination": "Enola_Holmes_3",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 16359,
-        "destination": 35259,
-        "destinationSteady": 35259
+        "origin": 17680,
+        "destination": 21645,
+        "destinationSteady": 15433
       }
     },
     {
-      "origin": "Bill_Oddie",
-      "destination": "Costa_Concordia",
+      "origin": "Miss_World_2026",
+      "destination": "Hammer",
       "viewRange": [
         5000,
         50000
@@ -2292,43 +2097,13 @@
       "difficulty": "hard",
       "dist": 4,
       "views": {
-        "origin": 10751,
-        "destination": 30439,
-        "destinationSteady": 30439
+        "origin": 34159,
+        "destination": 22275,
+        "destinationSteady": 6072
       }
     },
     {
-      "origin": "Naomi_Osaka",
-      "destination": "Sinon",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 44743,
-        "destination": 14640,
-        "destinationSteady": 14640
-      }
-    },
-    {
-      "origin": "Achraf_Hakimi",
-      "destination": "Didier_Deschamps",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 2,
-      "views": {
-        "origin": 48030,
-        "destination": 34746,
-        "destinationSteady": 24554
-      }
-    },
-    {
-      "origin": "Gatta_Kusthi_2",
+      "origin": "Macklemore",
       "destination": "Coco_Gauff",
       "viewRange": [
         5000,
@@ -2337,29 +2112,44 @@
       "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 41397,
-        "destination": 39001,
-        "destinationSteady": 39001
+        "origin": 46998,
+        "destination": 35843,
+        "destinationSteady": 34287
       }
     },
     {
-      "origin": "Ashley_McBryde",
-      "destination": "Gianni_Infantino",
+      "origin": "Jason_Garrett",
+      "destination": "Robert_Kraft",
       "viewRange": [
         5000,
         50000
       ],
       "difficulty": "hard",
-      "dist": 3,
+      "dist": 2,
       "views": {
-        "origin": 30467,
-        "destination": 39098,
-        "destinationSteady": 39098
+        "origin": 42303,
+        "destination": 38616,
+        "destinationSteady": 38616
       }
     },
     {
-      "origin": "Jacobian_conjecture",
-      "destination": "UFC_330",
+      "origin": "Jeffrey_Archer",
+      "destination": "Iva_Jovic",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 4,
+      "views": {
+        "origin": 42996,
+        "destination": 8242,
+        "destinationSteady": 8242
+      }
+    },
+    {
+      "origin": "Richard_O'Sullivan",
+      "destination": "Saint_Andrew's_Day",
       "viewRange": [
         5000,
         50000
@@ -2367,59 +2157,14 @@
       "difficulty": "hard",
       "dist": 5,
       "views": {
-        "origin": 9970,
-        "destination": 22399,
-        "destinationSteady": 22399
+        "origin": 16723,
+        "destination": 48937,
+        "destinationSteady": 3944
       }
     },
     {
-      "origin": "Youri_Tielemans",
-      "destination": "Yassine_Bounou",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 2,
-      "views": {
-        "origin": 33738,
-        "destination": 10874,
-        "destinationSteady": 10874
-      }
-    },
-    {
-      "origin": "Ballers",
-      "destination": "Modern_art",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 2,
-      "views": {
-        "origin": 16585,
-        "destination": 9615,
-        "destinationSteady": 7987
-      }
-    },
-    {
-      "origin": "Kubrick_stare",
-      "destination": "Closeted",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 2,
-      "views": {
-        "origin": 5087,
-        "destination": 10859,
-        "destinationSteady": 10859
-      }
-    },
-    {
-      "origin": "Fraud",
-      "destination": "Fargo_season_1",
+      "origin": "Bob_Uecker",
+      "destination": "Flydubai_Flight_1073",
       "viewRange": [
         5000,
         50000
@@ -2427,29 +2172,14 @@
       "difficulty": "hard",
       "dist": 4,
       "views": {
-        "origin": 20697,
-        "destination": 33406,
-        "destinationSteady": 29083
+        "origin": 45284,
+        "destination": 38698,
+        "destinationSteady": 38698
       }
     },
     {
-      "origin": "Jacobian_conjecture",
-      "destination": "Broadcom",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 2,
-      "views": {
-        "origin": 9970,
-        "destination": 26202,
-        "destinationSteady": 25502
-      }
-    },
-    {
-      "origin": "Umbro",
-      "destination": "Billboard_200",
+      "origin": "Anne_Carson",
+      "destination": "Mohamed_Atta",
       "viewRange": [
         5000,
         50000
@@ -2457,59 +2187,14 @@
       "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 8213,
-        "destination": 37644,
-        "destinationSteady": 37644
+        "origin": 41768,
+        "destination": 37795,
+        "destinationSteady": 37795
       }
     },
     {
-      "origin": "Computer-generated_imagery",
-      "destination": "Assembly_line",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 2,
-      "views": {
-        "origin": 14131,
-        "destination": 6792,
-        "destinationSteady": 4529
-      }
-    },
-    {
-      "origin": "Bronze",
-      "destination": "Silver",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 1,
-      "views": {
-        "origin": 25170,
-        "destination": 48330,
-        "destinationSteady": 39627
-      }
-    },
-    {
-      "origin": "Soapstone",
-      "destination": "Shangdu",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 4,
-      "views": {
-        "origin": 14409,
-        "destination": 11158,
-        "destinationSteady": 11158
-      }
-    },
-    {
-      "origin": "Watford",
-      "destination": "Arminius",
+      "origin": "Alice_Weidel",
+      "destination": "Helen_Haines",
       "viewRange": [
         5000,
         50000
@@ -2517,14 +2202,29 @@
       "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 13751,
-        "destination": 20954,
-        "destinationSteady": 20954
+        "origin": 49584,
+        "destination": 30359,
+        "destinationSteady": 30359
       }
     },
     {
-      "origin": "Forbes",
-      "destination": "Organizational_founder",
+      "origin": "Nance_O'Neil",
+      "destination": "Paranoia",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 5,
+      "views": {
+        "origin": 31400,
+        "destination": 18681,
+        "destinationSteady": 14865
+      }
+    },
+    {
+      "origin": "Chief_operating_officer",
+      "destination": "Reuters",
       "viewRange": [
         5000,
         50000
@@ -2532,14 +2232,14 @@
       "difficulty": "hard",
       "dist": 2,
       "views": {
-        "origin": 30752,
-        "destination": 6224,
-        "destinationSteady": 5600
+        "origin": 16248,
+        "destination": 30821,
+        "destinationSteady": 30821
       }
     },
     {
-      "origin": "Role-playing_game",
-      "destination": "Video_game_industry",
+      "origin": "Blues",
+      "destination": "Fugees",
       "viewRange": [
         5000,
         50000
@@ -2547,14 +2247,14 @@
       "difficulty": "hard",
       "dist": 2,
       "views": {
-        "origin": 11573,
-        "destination": 13961,
-        "destinationSteady": 13168
+        "origin": 27966,
+        "destination": 25326,
+        "destinationSteady": 21970
       }
     },
     {
-      "origin": "Xbox_360",
-      "destination": "Kickstarter",
+      "origin": "Mockumentary",
+      "destination": "Baritone",
       "viewRange": [
         5000,
         50000
@@ -2562,44 +2262,104 @@
       "difficulty": "hard",
       "dist": 2,
       "views": {
-        "origin": 43431,
-        "destination": 10370,
-        "destinationSteady": 9640
+        "origin": 17484,
+        "destination": 17009,
+        "destinationSteady": 17009
+      }
+    },
+    {
+      "origin": "Ineos",
+      "destination": "Markup_language",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 3,
+      "views": {
+        "origin": 31920,
+        "destination": 6317,
+        "destinationSteady": 6317
+      }
+    },
+    {
+      "origin": "Marriage",
+      "destination": "Private_property",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 21110,
+        "destination": 5800,
+        "destinationSteady": 5800
+      }
+    },
+    {
+      "origin": "Juche",
+      "destination": "Nasserism",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 27596,
+        "destination": 6759,
+        "destinationSteady": 6759
+      }
+    },
+    {
+      "origin": "Public_domain",
+      "destination": "Cultural_assimilation",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 41427,
+        "destination": 5850,
+        "destinationSteady": 5850
+      }
+    },
+    {
+      "origin": "Ensemble_cast",
+      "destination": "Forbes",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 39795,
+        "destination": 31388,
+        "destinationSteady": 30726
+      }
+    },
+    {
+      "origin": "Redditch",
+      "destination": "Sitcom",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 3,
+      "views": {
+        "origin": 6536,
+        "destination": 23218,
+        "destinationSteady": 23218
       }
     },
     {
       "origin": "Guildford",
-      "destination": "Role-playing_video_game",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 13022,
-        "destination": 19292,
-        "destinationSteady": 18080
-      }
-    },
-    {
-      "origin": "Programmer",
-      "destination": "Skeuomorph",
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "dist": 3,
-      "views": {
-        "origin": 22567,
-        "destination": 16708,
-        "destinationSteady": 16708
-      }
-    },
-    {
-      "origin": "Software_license",
-      "destination": "Censorship",
+      "destination": "Ethos",
       "viewRange": [
         5000,
         50000
@@ -2607,14 +2367,74 @@
       "difficulty": "hard",
       "dist": 2,
       "views": {
-        "origin": 7450,
-        "destination": 11544,
-        "destinationSteady": 9934
+        "origin": 11100,
+        "destination": 9532,
+        "destinationSteady": 9532
       }
     },
     {
-      "origin": "White-label_product",
-      "destination": "Odnoklassniki",
+      "origin": "Cyanide_poisoning",
+      "destination": "Lethal_autonomous_weapon",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 32721,
+        "destination": 5790,
+        "destinationSteady": 5790
+      }
+    },
+    {
+      "origin": "Calculus",
+      "destination": "Software",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 40629,
+        "destination": 29114,
+        "destinationSteady": 29114
+      }
+    },
+    {
+      "origin": "Homophobia",
+      "destination": "Southampton",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 18682,
+        "destination": 26343,
+        "destinationSteady": 26343
+      }
+    },
+    {
+      "origin": "Suva",
+      "destination": "Round-robin_tournament",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 11023,
+        "destination": 14548,
+        "destinationSteady": 12986
+      }
+    },
+    {
+      "origin": "Ecosystem",
+      "destination": "Punjabi_language",
       "viewRange": [
         5000,
         50000
@@ -2622,14 +2442,44 @@
       "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 6141,
-        "destination": 5802,
-        "destinationSteady": 5802
+        "origin": 14010,
+        "destination": 24200,
+        "destinationSteady": 24200
       }
     },
     {
-      "origin": "Dutch_language",
-      "destination": "Wicket",
+      "origin": "Eucalyptus",
+      "destination": "Queensland",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 1,
+      "views": {
+        "origin": 19170,
+        "destination": 40926,
+        "destinationSteady": 39104
+      }
+    },
+    {
+      "origin": "Lamington",
+      "destination": "Wallaby",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 5789,
+        "destination": 21221,
+        "destinationSteady": 19352
+      }
+    },
+    {
+      "origin": "Research_and_development",
+      "destination": "Townsville",
       "viewRange": [
         5000,
         50000
@@ -2637,14 +2487,254 @@
       "difficulty": "hard",
       "dist": 3,
       "views": {
-        "origin": 44118,
-        "destination": 5160,
-        "destinationSteady": 5160
+        "origin": 7910,
+        "destination": 9720,
+        "destinationSteady": 9559
       }
     },
     {
-      "origin": "Hearing_loss",
-      "destination": "Perforated_eardrum",
+      "origin": "Volcanic_eruption",
+      "destination": "Tehran",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 9267,
+        "destination": 37338,
+        "destinationSteady": 35932
+      }
+    },
+    {
+      "origin": "Chick_culling",
+      "destination": "Cardiomyopathy",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 3,
+      "views": {
+        "origin": 9727,
+        "destination": 14236,
+        "destinationSteady": 14236
+      }
+    },
+    {
+      "origin": "Airbnb",
+      "destination": "Brazilian_jiu-jitsu",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 30628,
+        "destination": 33714,
+        "destinationSteady": 33288
+      }
+    },
+    {
+      "origin": "Melanoma",
+      "destination": "Video_game_genre",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 4,
+      "views": {
+        "origin": 27186,
+        "destination": 13685,
+        "destinationSteady": 13118
+      }
+    },
+    {
+      "origin": "Action-adventure_game",
+      "destination": "Game_engine",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 19238,
+        "destination": 14784,
+        "destinationSteady": 11301
+      }
+    },
+    {
+      "origin": "User-generated_content",
+      "destination": "Post-credits_scene",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 3,
+      "views": {
+        "origin": 6807,
+        "destination": 13492,
+        "destinationSteady": 11165
+      }
+    },
+    {
+      "origin": "Hitman_3",
+      "destination": "Unfabulous",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 3,
+      "views": {
+        "origin": 17738,
+        "destination": 6844,
+        "destinationSteady": 6844
+      }
+    },
+    {
+      "origin": "English_people",
+      "destination": "Antisemitism",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 15528,
+        "destination": 44028,
+        "destinationSteady": 44028
+      }
+    },
+    {
+      "origin": "Opera",
+      "destination": "Synagogue",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 17707,
+        "destination": 12251,
+        "destinationSteady": 12251
+      }
+    },
+    {
+      "origin": "Bel_canto",
+      "destination": "Auditory_hallucination",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 6424,
+        "destination": 7947,
+        "destinationSteady": 7947
+      }
+    },
+    {
+      "origin": "Experimental_music",
+      "destination": "Otorhinolaryngology",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 3,
+      "views": {
+        "origin": 6377,
+        "destination": 12715,
+        "destinationSteady": 12715
+      }
+    },
+    {
+      "origin": "Performing_arts",
+      "destination": "Psychotherapy",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 7430,
+        "destination": 12218,
+        "destinationSteady": 12218
+      }
+    },
+    {
+      "origin": "Larynx",
+      "destination": "Personality",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 3,
+      "views": {
+        "origin": 12072,
+        "destination": 7412,
+        "destinationSteady": 7412
+      }
+    },
+    {
+      "origin": "Nonverbal_communication",
+      "destination": "Military_service",
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "dist": 2,
+      "views": {
+        "origin": 5357,
+        "destination": 5480,
+        "destinationSteady": 5480
+      }
+    },
+    {
+      "origin": "Emma_Navarro",
+      "destination": "Refinery29",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 4717,
+        "destination": 1311,
+        "destinationSteady": 1311
+      }
+    },
+    {
+      "origin": "Echo_chamber",
+      "destination": "Serialization",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 1610,
+        "destination": 2830,
+        "destinationSteady": 2746
+      }
+    },
+    {
+      "origin": "Knowledge_management",
+      "destination": "Semantic_triple",
       "viewRange": [
         1000,
         5000
@@ -2652,14 +2742,14 @@
       "difficulty": "expert",
       "dist": 1,
       "views": {
-        "origin": 4783,
-        "destination": 3429,
-        "destinationSteady": 3338
+        "origin": 3043,
+        "destination": 1014,
+        "destinationSteady": 970
       }
     },
     {
-      "origin": "Revolution_of_1934",
-      "destination": "Television_special",
+      "origin": "Routledge",
+      "destination": "Socialist-oriented_market_economy",
       "viewRange": [
         1000,
         5000
@@ -2667,149 +2757,14 @@
       "difficulty": "expert",
       "dist": 3,
       "views": {
-        "origin": 1689,
-        "destination": 4746,
-        "destinationSteady": 4746
+        "origin": 4840,
+        "destination": 2191,
+        "destinationSteady": 2169
       }
     },
     {
-      "origin": "Negligence",
-      "destination": "Newsnight",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 3612,
-        "destination": 3841,
-        "destinationSteady": 3841
-      }
-    },
-    {
-      "origin": "Oral_history",
-      "destination": "Poetic_realism",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 2520,
-        "destination": 1025,
-        "destinationSteady": 1025
-      }
-    },
-    {
-      "origin": "Word_of_mouth",
-      "destination": "Vision_transformer",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 3917,
-        "destination": 4252,
-        "destinationSteady": 3718
-      }
-    },
-    {
-      "origin": "Slopaganda",
-      "destination": "Statue",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 4442,
-        "destination": 4408,
-        "destinationSteady": 3815
-      }
-    },
-    {
-      "origin": "Pingyao",
-      "destination": "Jesmonite",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 3463,
-        "destination": 1159,
-        "destinationSteady": 890
-      }
-    },
-    {
-      "origin": "Baroque_sculpture",
-      "destination": "Funerary_art",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 1277,
-        "destination": 1871,
-        "destinationSteady": 1503
-      }
-    },
-    {
-      "origin": "Argentines",
-      "destination": "Expansion_pack",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 4719,
-        "destination": 4057,
-        "destinationSteady": 4057
-      }
-    },
-    {
-      "origin": "Xanga",
-      "destination": "Causal_inference",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 1639,
-        "destination": 4464,
-        "destinationSteady": 4166
-      }
-    },
-    {
-      "origin": "Misskey",
-      "destination": "Off_spin",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 1217,
-        "destination": 1462,
-        "destinationSteady": 1462
-      }
-    },
-    {
-      "origin": "All-rounder",
-      "destination": "Bowling_average",
+      "origin": "Orthogonal_frequency-division_multiplexing",
+      "destination": "Direct-sequence_spread_spectrum",
       "viewRange": [
         1000,
         5000
@@ -2817,44 +2772,14 @@
       "difficulty": "expert",
       "dist": 1,
       "views": {
-        "origin": 3166,
-        "destination": 2323,
-        "destinationSteady": 2323
+        "origin": 4891,
+        "destination": 1519,
+        "destinationSteady": 1519
       }
     },
     {
-      "origin": "Sherdog",
-      "destination": "Early_music",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 1681,
-        "destination": 1690,
-        "destinationSteady": 1690
-      }
-    },
-    {
-      "origin": "Dance_notation",
-      "destination": "Citizen_journalism",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 1122,
-        "destination": 1871,
-        "destinationSteady": 1591
-      }
-    },
-    {
-      "origin": "Demonoid",
-      "destination": "Open_standard",
+      "origin": "Automated_theorem_proving",
+      "destination": "Theory_of_computation",
       "viewRange": [
         1000,
         5000
@@ -2862,14 +2787,29 @@
       "difficulty": "expert",
       "dist": 2,
       "views": {
-        "origin": 2915,
-        "destination": 3676,
-        "destinationSteady": 3336
+        "origin": 3240,
+        "destination": 2947,
+        "destinationSteady": 2756
       }
     },
     {
-      "origin": "Swisscows",
-      "destination": "Christmastide",
+      "origin": "Neural_machine_translation",
+      "destination": "Open-source_artificial_intelligence",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 1,
+      "views": {
+        "origin": 1972,
+        "destination": 4171,
+        "destinationSteady": 3809
+      }
+    },
+    {
+      "origin": "Jumbotron",
+      "destination": "Party_discipline",
       "viewRange": [
         1000,
         5000
@@ -2877,14 +2817,14 @@
       "difficulty": "expert",
       "dist": 3,
       "views": {
-        "origin": 1413,
-        "destination": 3760,
-        "destinationSteady": 2871
+        "origin": 4057,
+        "destination": 1031,
+        "destinationSteady": 792
       }
     },
     {
-      "origin": "Vigil",
-      "destination": "Colcannon",
+      "origin": "Speciesism",
+      "destination": "Brownface",
       "viewRange": [
         1000,
         5000
@@ -2892,14 +2832,14 @@
       "difficulty": "expert",
       "dist": 3,
       "views": {
-        "origin": 3628,
-        "destination": 4769,
-        "destinationSteady": 4375
+        "origin": 4213,
+        "destination": 1588,
+        "destinationSteady": 1512
       }
     },
     {
-      "origin": "Dazed",
-      "destination": "Carding",
+      "origin": "Layoff",
+      "destination": "Proof_of_concept",
       "viewRange": [
         1000,
         5000
@@ -2907,44 +2847,29 @@
       "difficulty": "expert",
       "dist": 3,
       "views": {
-        "origin": 2466,
-        "destination": 3297,
-        "destinationSteady": 3297
+        "origin": 3426,
+        "destination": 4399,
+        "destinationSteady": 4399
       }
     },
     {
-      "origin": "Appropriate_technology",
-      "destination": "Reputation",
+      "origin": "Slide_projector",
+      "destination": "Zoom_lens",
       "viewRange": [
         1000,
         5000
       ],
       "difficulty": "expert",
-      "dist": 2,
+      "dist": 1,
       "views": {
-        "origin": 1424,
-        "destination": 1874,
-        "destinationSteady": 1688
+        "origin": 1184,
+        "destination": 1400,
+        "destinationSteady": 1304
       }
     },
     {
-      "origin": "Green_anarchism",
-      "destination": "Running_mate",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 3522,
-        "destination": 1292,
-        "destinationSteady": 1292
-      }
-    },
-    {
-      "origin": "Nuclear_power_debate",
-      "destination": "Farrukhabad_district",
+      "origin": "Protest",
+      "destination": "Digest_access_authentication",
       "viewRange": [
         1000,
         5000
@@ -2952,44 +2877,374 @@
       "difficulty": "expert",
       "dist": 4,
       "views": {
-        "origin": 1094,
-        "destination": 2087,
-        "destinationSteady": 1158
+        "origin": 4760,
+        "destination": 1665,
+        "destinationSteady": 1665
       }
     },
     {
-      "origin": "Braj",
+      "origin": "Spinning_pinwheel",
+      "destination": "Error_message",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 1,
+      "views": {
+        "origin": 1100,
+        "destination": 1431,
+        "destinationSteady": 1256
+      }
+    },
+    {
+      "origin": "Macintosh_startup",
+      "destination": "Tunisian_revolution",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 1840,
+        "destination": 3864,
+        "destinationSteady": 3864
+      }
+    },
+    {
+      "origin": "Island_arc",
+      "destination": "Lenapehoking",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 2,
+      "views": {
+        "origin": 1598,
+        "destination": 3000,
+        "destinationSteady": 3000
+      }
+    },
+    {
+      "origin": "Aftonbladet",
+      "destination": "Click-through_rate",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 1603,
+        "destination": 2472,
+        "destinationSteady": 2472
+      }
+    },
+    {
+      "origin": "Nadeshot",
+      "destination": "Lost_season_4",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 5,
+      "views": {
+        "origin": 2605,
+        "destination": 3697,
+        "destinationSteady": 3697
+      }
+    },
+    {
+      "origin": "Cultural_nationalism",
+      "destination": "Kulanu",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 2,
+      "views": {
+        "origin": 1171,
+        "destination": 1963,
+        "destinationSteady": 1963
+      }
+    },
+    {
+      "origin": "Alessandri_family",
+      "destination": "Preferred_stock",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 4271,
+        "destination": 2997,
+        "destinationSteady": 2997
+      }
+    },
+    {
+      "origin": "Lab-on-a-chip",
+      "destination": "Health_technology",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 2,
+      "views": {
+        "origin": 2269,
+        "destination": 2782,
+        "destinationSteady": 2782
+      }
+    },
+    {
+      "origin": "Playbill",
+      "destination": "Fashion_accessory",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 2,
+      "views": {
+        "origin": 1821,
+        "destination": 2828,
+        "destinationSteady": 2828
+      }
+    },
+    {
+      "origin": "Psychedelic_pop",
+      "destination": "Half-diminished_seventh_chord",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 2,
+      "views": {
+        "origin": 3955,
+        "destination": 2723,
+        "destinationSteady": 2610
+      }
+    },
+    {
+      "origin": "Farzar",
+      "destination": "Cost_of_living",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 2418,
+        "destination": 4266,
+        "destinationSteady": 3262
+      }
+    },
+    {
+      "origin": "Webcast",
+      "destination": "Gap_year",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 1559,
+        "destination": 3602,
+        "destinationSteady": 3602
+      }
+    },
+    {
+      "origin": "Pop_rap",
+      "destination": "Fimiguerrero",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 2,
+      "views": {
+        "origin": 3630,
+        "destination": 1482,
+        "destinationSteady": 1237
+      }
+    },
+    {
+      "origin": "Maid_of_honour",
+      "destination": "Pazzi",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 2042,
+        "destination": 3161,
+        "destinationSteady": 3161
+      }
+    },
+    {
+      "origin": "Deleted_scene",
+      "destination": "Integral_nationalism",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 2409,
+        "destination": 1968,
+        "destinationSteady": 1968
+      }
+    },
+    {
+      "origin": "Echo_3",
+      "destination": "Liouville_function",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 4,
+      "views": {
+        "origin": 3732,
+        "destination": 1113,
+        "destinationSteady": 734
+      }
+    },
+    {
+      "origin": "Modular_form",
+      "destination": "Iwasawa_theory",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 2,
+      "views": {
+        "origin": 4691,
+        "destination": 4472,
+        "destinationSteady": 1327
+      }
+    },
+    {
+      "origin": "Class_number_problem",
+      "destination": "Identity_theorem",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 1201,
+        "destination": 2419,
+        "destinationSteady": 1351
+      }
+    },
+    {
+      "origin": "Orthogonal_group",
+      "destination": "Branch_point",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 3851,
+        "destination": 1210,
+        "destinationSteady": 1133
+      }
+    },
+    {
+      "origin": "Prime_gap",
+      "destination": "Nutcracker",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 4728,
+        "destination": 4925,
+        "destinationSteady": 2239
+      }
+    },
+    {
+      "origin": "Mummers'_play",
+      "destination": "Assistant_superintendent",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 4,
+      "views": {
+        "origin": 4777,
+        "destination": 1089,
+        "destinationSteady": 1030
+      }
+    },
+    {
+      "origin": "Paixhans_gun",
+      "destination": "Naval_artillery",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 1,
+      "views": {
+        "origin": 2849,
+        "destination": 3698,
+        "destinationSteady": 3698
+      }
+    },
+    {
+      "origin": "Stolen_body_hypothesis",
+      "destination": "Hatred",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 1035,
+        "destination": 4257,
+        "destinationSteady": 4257
+      }
+    },
+    {
+      "origin": "Rajkot",
       "destination": "Firozabad",
       "viewRange": [
         1000,
         5000
       ],
       "difficulty": "expert",
-      "dist": 2,
+      "dist": 3,
       "views": {
-        "origin": 4566,
-        "destination": 4161,
-        "destinationSteady": 3080
+        "origin": 4720,
+        "destination": 3365,
+        "destinationSteady": 3365
       }
     },
     {
-      "origin": "Songland",
-      "destination": "Papar",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 5,
-      "views": {
-        "origin": 1253,
-        "destination": 2947,
-        "destinationSteady": 2947
-      }
-    },
-    {
-      "origin": "Sudetes",
-      "destination": "Majoritarianism",
+      "origin": "Farrukhabad_district",
+      "destination": "Word_of_mouth",
       "viewRange": [
         1000,
         5000
@@ -2997,29 +3252,14 @@
       "difficulty": "expert",
       "dist": 3,
       "views": {
-        "origin": 2949,
-        "destination": 2453,
-        "destinationSteady": 1429
+        "origin": 2849,
+        "destination": 3102,
+        "destinationSteady": 3102
       }
     },
     {
-      "origin": "Climate_change_mitigation",
-      "destination": "Keihanshin",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 3666,
-        "destination": 3692,
-        "destinationSteady": 3657
-      }
-    },
-    {
-      "origin": "Securities_fraud",
-      "destination": "Public_defender",
+      "origin": "Spice_1",
+      "destination": "Rhetorical_question",
       "viewRange": [
         1000,
         5000
@@ -3027,104 +3267,14 @@
       "difficulty": "expert",
       "dist": 3,
       "views": {
-        "origin": 4367,
-        "destination": 1872,
-        "destinationSteady": 1872
+        "origin": 3241,
+        "destination": 3794,
+        "destinationSteady": 3794
       }
     },
     {
-      "origin": "Coram_nobis",
-      "destination": "Jury_selection",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 1153,
-        "destination": 1379,
-        "destinationSteady": 1355
-      }
-    },
-    {
-      "origin": "Metric_time",
-      "destination": "Junkanoo",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 2283,
-        "destination": 4784,
-        "destinationSteady": 4595
-      }
-    },
-    {
-      "origin": "Present",
-      "destination": "Tropical_year",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 3407,
-        "destination": 4366,
-        "destinationSteady": 4173
-      }
-    },
-    {
-      "origin": "Real-time_clock",
-      "destination": "B-theory_of_time",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 2074,
-        "destination": 3013,
-        "destinationSteady": 2936
-      }
-    },
-    {
-      "origin": "Story_arc",
-      "destination": "Raisin_bran",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 4,
-      "views": {
-        "origin": 3977,
-        "destination": 1944,
-        "destinationSteady": 1870
-      }
-    },
-    {
-      "origin": "Tuplet",
-      "destination": "Home_invasion",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 5,
-      "views": {
-        "origin": 2642,
-        "destination": 3437,
-        "destinationSteady": 3437
-      }
-    },
-    {
-      "origin": "Femininomenon",
-      "destination": "Metanarrative",
+      "origin": "Serial_film",
+      "destination": "Whale_watching",
       "viewRange": [
         1000,
         5000
@@ -3132,14 +3282,14 @@
       "difficulty": "expert",
       "dist": 3,
       "views": {
-        "origin": 1507,
-        "destination": 3946,
-        "destinationSteady": 3412
+        "origin": 2992,
+        "destination": 1333,
+        "destinationSteady": 1333
       }
     },
     {
-      "origin": "Wage_labour",
-      "destination": "Cuban_literacy_campaign",
+      "origin": "Cause_of_death",
+      "destination": "Hidden_champions",
       "viewRange": [
         1000,
         5000
@@ -3147,14 +3297,44 @@
       "difficulty": "expert",
       "dist": 3,
       "views": {
-        "origin": 1980,
-        "destination": 1155,
-        "destinationSteady": 933
+        "origin": 2279,
+        "destination": 1086,
+        "destinationSteady": 1086
       }
     },
     {
-      "origin": "War_communism",
-      "destination": "Competition_law",
+      "origin": "Nature_reserve",
+      "destination": "Transshipment",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 2566,
+        "destination": 1282,
+        "destinationSteady": 1282
+      }
+    },
+    {
+      "origin": "Nanny",
+      "destination": "Film_festival",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 3,
+      "views": {
+        "origin": 4316,
+        "destination": 3966,
+        "destinationSteady": 3966
+      }
+    },
+    {
+      "origin": "Rockferry",
+      "destination": "Kazaa",
       "viewRange": [
         1000,
         5000
@@ -3162,59 +3342,59 @@
       "difficulty": "expert",
       "dist": 2,
       "views": {
-        "origin": 4034,
-        "destination": 4092,
-        "destinationSteady": 3932
+        "origin": 2882,
+        "destination": 3792,
+        "destinationSteady": 3792
       }
     },
     {
-      "origin": "Gay_liberation",
-      "destination": "Tibetan_calendar",
+      "origin": "Television_advertisement",
+      "destination": "Kohistan_honour_killing",
       "viewRange": [
         1000,
         5000
       ],
       "difficulty": "expert",
-      "dist": 4,
+      "dist": 3,
       "views": {
-        "origin": 2451,
-        "destination": 2114,
-        "destinationSteady": 1702
+        "origin": 4039,
+        "destination": 2911,
+        "destinationSteady": 2911
       }
     },
     {
-      "origin": "Orange_flower_water",
-      "destination": "Wepwawet",
+      "origin": "Spring_break",
+      "destination": "Plaster_cast",
       "viewRange": [
         1000,
         5000
       ],
       "difficulty": "expert",
-      "dist": 4,
+      "dist": 3,
       "views": {
-        "origin": 1723,
+        "origin": 4720,
+        "destination": 1078,
+        "destinationSteady": 1078
+      }
+    },
+    {
+      "origin": "Scholarship",
+      "destination": "Chief_master_sergeant",
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "dist": 2,
+      "views": {
+        "origin": 3424,
         "destination": 4126,
-        "destinationSteady": 4126
+        "destinationSteady": 3361
       }
     },
     {
-      "origin": "Fertility",
-      "destination": "Onuris",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 3990,
-        "destination": 2011,
-        "destinationSteady": 2011
-      }
-    },
-    {
-      "origin": "Hansonism",
-      "destination": "Buckie",
+      "origin": "Psychedelic_therapy",
+      "destination": "Titans_season_2",
       "viewRange": [
         1000,
         5000
@@ -3222,134 +3402,14 @@
       "difficulty": "expert",
       "dist": 4,
       "views": {
-        "origin": 4259,
-        "destination": 1687,
-        "destinationSteady": 1491
+        "origin": 3056,
+        "destination": 1585,
+        "destinationSteady": 1585
       }
     },
     {
-      "origin": "Seine_fishing",
-      "destination": "Nanny",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 3623,
-        "destination": 4058,
-        "destinationSteady": 3999
-      }
-    },
-    {
-      "origin": "Christian_music",
-      "destination": "Death_certificate",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 3240,
-        "destination": 4159,
-        "destinationSteady": 4159
-      }
-    },
-    {
-      "origin": "Diss_track",
-      "destination": "Vaalu",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 5,
-      "views": {
-        "origin": 3450,
-        "destination": 3004,
-        "destinationSteady": 3004
-      }
-    },
-    {
-      "origin": "Kaatteri",
-      "destination": "Dagaalty",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 4125,
-        "destination": 1742,
-        "destinationSteady": 1742
-      }
-    },
-    {
-      "origin": "Udanpirappe",
-      "destination": "Vaaimai",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 3925,
-        "destination": 1530,
-        "destinationSteady": 1138
-      }
-    },
-    {
-      "origin": "Hard_currency",
-      "destination": "Military_budget",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 2,
-      "views": {
-        "origin": 1884,
-        "destination": 1898,
-        "destinationSteady": 1898
-      }
-    },
-    {
-      "origin": "Denialism",
-      "destination": "Historical_nihilism",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 3278,
-        "destination": 1204,
-        "destinationSteady": 1204
-      }
-    },
-    {
-      "origin": "Talent_agent",
-      "destination": "360-degree_video",
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "dist": 3,
-      "views": {
-        "origin": 2636,
-        "destination": 1111,
-        "destinationSteady": 1111
-      }
-    },
-    {
-      "origin": "Glee_season_2",
-      "destination": "Glee_season_4",
+      "origin": "Class_of_'09",
+      "destination": "Unprisoned",
       "viewRange": [
         1000,
         5000
@@ -3357,153 +3417,69 @@
       "difficulty": "expert",
       "dist": 1,
       "views": {
-        "origin": 3429,
-        "destination": 3347,
-        "destinationSteady": 3347
+        "origin": 3615,
+        "destination": 3008,
+        "destinationSteady": 3008
       }
     },
     {
-      "origin": "Glee_season_5",
-      "destination": "Asquith_family",
+      "origin": "Reverberation",
+      "destination": "Hindu_wedding",
       "viewRange": [
         1000,
         5000
       ],
       "difficulty": "expert",
-      "dist": 4,
+      "dist": 5,
       "views": {
-        "origin": 3301,
-        "destination": 1212,
-        "destinationSteady": 1212
+        "origin": 2840,
+        "destination": 3280,
+        "destinationSteady": 2930
       }
     },
     {
-      "origin": "Eye_disease",
-      "destination": "Prionailurus",
+      "origin": "Lawsuit",
+      "destination": "In_rem_jurisdiction",
       "viewRange": [
         1000,
         5000
       ],
       "difficulty": "expert",
-      "dist": 4,
+      "dist": 2,
       "views": {
-        "origin": 1393,
-        "destination": 2416,
-        "destinationSteady": 2229
+        "origin": 4733,
+        "destination": 1341,
+        "destinationSteady": 1341
       }
     }
   ],
   "triples": [
     {
       "targets": [
-        "Michael_Jackson",
-        "Nathan_Fielder",
-        "Abdul_El-Sayed"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        2,
-        3
-      ],
-      "views": [
-        600468,
-        983888,
-        1070147
-      ]
-    },
-    {
-      "targets": [
-        "Heath_Ledger",
-        "Jeff_Bezos",
-        "Tom_Cruise"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        2,
-        1
-      ],
-      "views": [
-        571409,
-        1474644,
-        630490
-      ]
-    },
-    {
-      "targets": [
-        "Lionel_Messi",
-        "American_Horror_Story",
-        "Google"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        658886,
-        615520,
-        582604
-      ]
-    },
-    {
-      "targets": [
-        "Cristiano_Ronaldo",
-        "Disclosure_Day",
-        "Anne_Hathaway"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        828742,
-        508427,
-        704403
-      ]
-    },
-    {
-      "targets": [
-        "Avengers:_Endgame",
-        "Ted_Lasso",
-        "Sarah_Paulson"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        941177,
-        933182,
-        502628
-      ]
-    },
-    {
-      "targets": [
         "2026_Iran_war",
-        "Matthew_McConaughey",
-        "Donald_Trump"
+        "YouTube",
+        "United_States"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        2,
+        1
+      ],
+      "views": [
+        508828,
+        1079778,
+        914144
+      ]
+    },
+    {
+      "targets": [
+        "Inde_Navarrette",
+        "Michael_Jackson",
+        "James_Talarico"
       ],
       "viewRange": [
         500000,
@@ -3512,18 +3488,18 @@
       "difficulty": "easy",
       "distances": [
         3,
-        1
+        2
       ],
       "views": [
-        561471,
-        744343,
-        1000354
+        734860,
+        600510,
+        2764538
       ]
     },
     {
       "targets": [
-        "Anna's_Archive",
-        "Slow_Horses",
+        "La_bola_negra",
+        "Pete_Hegseth",
         "MobLand"
       ],
       "viewRange": [
@@ -3532,41 +3508,104 @@
       ],
       "difficulty": "easy",
       "distances": [
+        3,
+        3
+      ],
+      "views": [
+        514010,
+        831976,
+        1093617
+      ]
+    },
+    {
+      "targets": [
+        "Elizabeth_Holmes",
+        "Godzilla_Minus_Zero",
+        "Jon_Ossoff"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        2770925,
+        1739282,
+        2027671
+      ]
+    },
+    {
+      "targets": [
+        "Johnny_Depp",
+        "Robert_Pattinson",
+        "Facebook"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        1,
+        2
+      ],
+      "views": [
+        527926,
+        3650631,
+        528215
+      ]
+    },
+    {
+      "targets": [
+        "Patrick_Stewart",
+        "Matthew_Perry",
+        "Anthony_Bourdain"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        1042430,
+        773269,
+        524874
+      ]
+    },
+    {
+      "targets": [
+        "Nathan_Fielder",
+        "Johnny_Flynn",
+        "Mckenna_Grace"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
         4,
-        4
+        3
       ],
       "views": [
-        1881763,
-        1179791,
-        793038
+        965936,
+        764542,
+        1192454
       ]
     },
     {
       "targets": [
-        "Ansel_Adams",
-        "Dolly_Parton",
-        "Mandaadi"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        3,
-        4
-      ],
-      "views": [
-        2229599,
-        550430,
-        512168
-      ]
-    },
-    {
-      "targets": [
-        "Forgotten_Island",
-        "Keri_Russell",
-        "Sydney_Sweeney"
+        "Jailer_2",
+        "Wiki",
+        "MobLand"
       ],
       "viewRange": [
         500000,
@@ -3578,37 +3617,16 @@
         3
       ],
       "views": [
-        851164,
-        650065,
-        655679
+        1793529,
+        515426,
+        1093617
       ]
     },
     {
       "targets": [
-        "World_War_II",
-        "Katseye",
-        "Alan_Ritchson"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        638789,
-        600091,
-        526774
-      ]
-    },
-    {
-      "targets": [
-        "Dakota_Johnson",
-        "Woody_Harrelson",
-        "Widow's_Bay"
+        "ChatGPT",
+        "YouTube",
+        "Pierce_Brosnan"
       ],
       "viewRange": [
         500000,
@@ -3617,19 +3635,61 @@
       "difficulty": "easy",
       "distances": [
         2,
-        2
+        3
       ],
       "views": [
-        1248713,
-        688386,
-        627346
+        1598637,
+        1079778,
+        585436
       ]
     },
     {
       "targets": [
-        "Taylor_Swift",
-        "United_States",
-        "YouTube"
+        "Johnny_Depp",
+        "Jon_Ossoff",
+        "Instagram"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        3,
+        1
+      ],
+      "views": [
+        527926,
+        2027671,
+        514521
+      ]
+    },
+    {
+      "targets": [
+        "Matthew_Perry",
+        "La_bola_negra",
+        "Slow_Horses"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        773269,
+        514010,
+        630939
+      ]
+    },
+    {
+      "targets": [
+        "Sam_Altman",
+        "Robert_Pattinson",
+        "Barack_Obama"
       ],
       "viewRange": [
         500000,
@@ -3641,15 +3701,15 @@
         1
       ],
       "views": [
-        528143,
-        1546070,
-        1262998
+        518876,
+        3650631,
+        645109
       ]
     },
     {
       "targets": [
-        "ChatGPT",
-        "Elizabeth_Holmes",
+        "Robert_De_Niro",
+        "Drishyam:_The_Conclusion",
         "Benjamin_Netanyahu"
       ],
       "viewRange": [
@@ -3662,16 +3722,163 @@
         2
       ],
       "views": [
-        1799655,
-        2906469,
-        632536
+        503037,
+        585477,
+        576320
       ]
     },
     {
       "targets": [
-        "Madonna",
         "Theranos",
-        "Julia_Stiles"
+        "Elizabeth_Holmes",
+        "Patrick_Stewart"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        1,
+        3
+      ],
+      "views": [
+        628740,
+        2770925,
+        1042430
+      ]
+    },
+    {
+      "targets": [
+        "Miley_Cyrus",
+        "Ansel_Adams",
+        "Jennifer_Lawrence"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        3,
+        1
+      ],
+      "views": [
+        637252,
+        2783449,
+        706509
+      ]
+    },
+    {
+      "targets": [
+        "Anna's_Archive",
+        "Donald_Trump",
+        "Johnny_Flynn"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        2,
+        4
+      ],
+      "views": [
+        1126026,
+        1348627,
+        764542
+      ]
+    },
+    {
+      "targets": [
+        "Aaron_Rodgers",
+        "Arnold_Schwarzenegger",
+        "Anne_Hathaway"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        737284,
+        519628,
+        526125
+      ]
+    },
+    {
+      "targets": [
+        "Jailer_2",
+        "Inde_Navarrette",
+        "Kirk_Cousins"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        3,
+        5
+      ],
+      "views": [
+        1793529,
+        734860,
+        815092
+      ]
+    },
+    {
+      "targets": [
+        "Michael_Jackson",
+        "Cleopatra",
+        "Ella_Langley"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        600510,
+        573903,
+        563594
+      ]
+    },
+    {
+      "targets": [
+        "Hunter_Schafer",
+        "Anthony_Bourdain",
+        "Muhammad_Ali"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        3,
+        3
+      ],
+      "views": [
+        960524,
+        524874,
+        600661
+      ]
+    },
+    {
+      "targets": [
+        "Nathan_Fielder",
+        "2026_Iran_war",
+        "Google"
       ],
       "viewRange": [
         500000,
@@ -3683,57 +3890,15 @@
         2
       ],
       "views": [
-        535838,
-        727019,
-        693135
+        965936,
+        508828,
+        585143
       ]
     },
     {
       "targets": [
-        "Ella_Langley",
-        "James_Talarico",
-        "Chris_Hansen"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        2,
-        3
-      ],
-      "views": [
-        546159,
-        814492,
-        815076
-      ]
-    },
-    {
-      "targets": [
-        "Ben_Affleck",
-        "Michael_Jackson",
-        "Cristiano_Ronaldo"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        589309,
-        600468,
-        828742
-      ]
-    },
-    {
-      "targets": [
-        "Ben_Affleck",
-        "Widow's_Bay",
+        "Phil_Collins",
+        "Avengers:_Doomsday",
         "Sylvester_Stallone"
       ],
       "viewRange": [
@@ -3743,19 +3908,40 @@
       "difficulty": "easy",
       "distances": [
         2,
-        1
+        2
       ],
       "views": [
-        589309,
-        627346,
-        713336
+        547274,
+        1454851,
+        1029215
       ]
     },
     {
       "targets": [
-        "Donald_Trump",
-        "Google",
-        "American_Horror_Story"
+        "Kimi_Antonelli",
+        "Mckenna_Grace",
+        "Zendaya"
+      ],
+      "viewRange": [
+        500000,
+        100000000
+      ],
+      "difficulty": "easy",
+      "distances": [
+        3,
+        3
+      ],
+      "views": [
+        696644,
+        1192454,
+        513918
+      ]
+    },
+    {
+      "targets": [
+        "Zohran_Mamdani",
+        "Facebook",
+        "Vivek_Ramaswamy"
       ],
       "viewRange": [
         500000,
@@ -3767,37 +3953,16 @@
         2
       ],
       "views": [
-        1000354,
-        582604,
-        615520
+        741579,
+        528215,
+        573812
       ]
     },
     {
       "targets": [
-        "Hayden_Panettiere",
-        "Woody_Harrelson",
-        "Forgotten_Island"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        2,
-        3
-      ],
-      "views": [
-        542783,
-        688386,
-        851164
-      ]
-    },
-    {
-      "targets": [
-        "Julia_Stiles",
+        "Adolf_Hitler",
         "Abdul_El-Sayed",
-        "James_Talarico"
+        "Anirudh_Ravichander"
       ],
       "viewRange": [
         500000,
@@ -3805,83 +3970,20 @@
       ],
       "difficulty": "easy",
       "distances": [
-        3,
+        2,
         3
       ],
       "views": [
-        693135,
-        1070147,
-        814492
+        516329,
+        4786147,
+        516562
       ]
     },
     {
       "targets": [
-        "Sarah_Paulson",
-        "Florence_Pugh",
-        "Theranos"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        502628,
-        1180749,
-        727019
-      ]
-    },
-    {
-      "targets": [
-        "Chris_Hansen",
-        "ChatGPT",
-        "Matthew_McConaughey"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        815076,
-        1799655,
-        744343
-      ]
-    },
-    {
-      "targets": [
-        "Nathan_Fielder",
-        "Ansel_Adams",
-        "Sydney_Sweeney"
-      ],
-      "viewRange": [
-        500000,
-        100000000
-      ],
-      "difficulty": "easy",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        983888,
-        2229599,
-        655679
-      ]
-    },
-    {
-      "targets": [
-        "Aamir_Khan",
-        "ZZ_Top",
-        "Mitch_McConnell"
+        "Brock_Purdy",
+        "Tim_Curry",
+        "Lane_Kiffin"
       ],
       "viewRange": [
         50000,
@@ -3893,16 +3995,16 @@
         2
       ],
       "views": [
-        99473,
-        68920,
-        164586
+        273817,
+        188588,
+        166246
       ]
     },
     {
       "targets": [
-        "Rajinikanth",
-        "Reacher_season_4",
-        "Yayoi_Kusama"
+        "Nicole_Kidman",
+        "Blade_Runner",
+        "Matthew_Rhys"
       ],
       "viewRange": [
         50000,
@@ -3910,19 +4012,40 @@
       ],
       "difficulty": "medium",
       "distances": [
-        4,
-        3
+        2,
+        2
       ],
       "views": [
-        331661,
-        242582,
-        53756
+        302200,
+        258932,
+        265254
       ]
     },
     {
       "targets": [
-        "Diego_Simeone",
-        "Jack_Lowden",
+        "Mia_Goth",
+        "Megan_Fox",
+        "Margaret_Qualley"
+      ],
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        145975,
+        213630,
+        408971
+      ]
+    },
+    {
+      "targets": [
+        "Deshaun_Watson",
+        "Ro_Khanna",
         "India"
       ],
       "viewRange": [
@@ -3931,83 +4054,20 @@
       ],
       "difficulty": "medium",
       "distances": [
-        3,
+        2,
         2
       ],
       "views": [
-        50988,
-        298357,
-        415225
+        137315,
+        202568,
+        387212
       ]
     },
     {
       "targets": [
-        "Nance_O'Neil",
-        "Canada",
-        "Courtney_Stodden"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        354347,
-        315372,
-        114069
-      ]
-    },
-    {
-      "targets": [
-        "Sarah_Palin",
-        "Novak_Djokovic",
-        "Association_football"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        192419,
-        174708,
-        126755
-      ]
-    },
-    {
-      "targets": [
-        "FIFA",
-        "Morocco",
-        "Baldur's_Gate_3"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        1,
-        3
-      ],
-      "views": [
-        64341,
-        164006,
-        84966
-      ]
-    },
-    {
-      "targets": [
-        "Tate_McRae",
-        "Awarapan_2",
-        "Jason_Statham"
+        "Napoleon",
+        "Mike_McCarthy",
+        "Gypsy-Rose_Blanchard"
       ],
       "viewRange": [
         50000,
@@ -4016,19 +4076,19 @@
       "difficulty": "medium",
       "distances": [
         4,
-        2
+        4
       ],
       "views": [
-        193820,
-        213202,
-        276652
+        337043,
+        496493,
+        158868
       ]
     },
     {
       "targets": [
-        "Kenny_Rogers",
-        "Gal_Gadot",
-        "Stephen_Graham"
+        "Ben_Affleck",
+        "Ariana_Grande",
+        "Sean_Connery"
       ],
       "viewRange": [
         50000,
@@ -4037,19 +4097,19 @@
       "difficulty": "medium",
       "distances": [
         2,
-        3
+        2
       ],
       "views": [
-        104969,
-        152560,
-        178822
+        283001,
+        454004,
+        417363
       ]
     },
     {
       "targets": [
-        "Chainsmoker_Cat",
-        "Carol_Burnett",
-        "Lindsey_Graham"
+        "Charlie_Kirk",
+        "Lewy_body_dementia",
+        "Practical_Magic_2"
       ],
       "viewRange": [
         50000,
@@ -4058,19 +4118,40 @@
       "difficulty": "medium",
       "distances": [
         3,
-        2
+        3
       ],
       "views": [
-        83255,
-        134794,
-        124208
+        339852,
+        121309,
+        91367
       ]
     },
     {
       "targets": [
+        "Malin_Akerman",
+        "The_Beach_Boys",
+        "Tupac_Shakur"
+      ],
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        286516,
+        394325,
+        287704
+      ]
+    },
+    {
+      "targets": [
+        "Julia_Garner",
         "Norm_Macdonald",
-        "Belgium",
-        "Henry_VIII"
+        "Duran_Duran"
       ],
       "viewRange": [
         50000,
@@ -4079,40 +4160,19 @@
       "difficulty": "medium",
       "distances": [
         2,
-        3
+        2
       ],
       "views": [
-        432266,
-        137801,
-        340910
+        350908,
+        244280,
+        401224
       ]
     },
     {
       "targets": [
-        "Aberfan_disaster",
-        "Neymar",
-        "Batwara_1947"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        3,
-        5
-      ],
-      "views": [
-        490141,
-        170513,
-        50788
-      ]
-    },
-    {
-      "targets": [
-        "Jannik_Sinner",
-        "Jude_Bellingham",
-        "Vijay_Deverakonda"
+        "Tom_Skerritt",
+        "Tom_Holland",
+        "Thanksgiving"
       ],
       "viewRange": [
         50000,
@@ -4121,61 +4181,19 @@
       "difficulty": "medium",
       "distances": [
         2,
-        4
+        2
       ],
       "views": [
-        72130,
-        216974,
-        239477
+        101193,
+        417734,
+        430884
       ]
     },
     {
       "targets": [
-        "LaMelo_Ball",
-        "Josh_O'Connor",
-        "Marvel's_Wolverine"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        3,
-        4
-      ],
-      "views": [
-        118277,
-        143427,
-        178696
-      ]
-    },
-    {
-      "targets": [
-        "Phoebe_Bridgers",
-        "Mass_Effect",
-        "Troy"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        299155,
-        52076,
-        90811
-      ]
-    },
-    {
-      "targets": [
-        "Wordle",
-        "Voicemails_for_Isabelle",
-        "Vishwanath_&_Sons"
+        "Behemoth!",
+        "Ranabaali",
+        "Mac_Jones"
       ],
       "viewRange": [
         50000,
@@ -4187,79 +4205,16 @@
         5
       ],
       "views": [
-        408690,
-        74215,
-        320028
+        206122,
+        405866,
+        153111
       ]
     },
     {
       "targets": [
-        "Ken_Paxton",
-        "Jana_Nayagan",
-        "Ethan_Hawke"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        4,
-        3
-      ],
-      "views": [
-        314026,
-        213681,
-        227173
-      ]
-    },
-    {
-      "targets": [
-        "Margaret_Qualley",
-        "Bukayo_Saka",
-        "Sandra_Bullock"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        412052,
-        104199,
-        301403
-      ]
-    },
-    {
-      "targets": [
-        "Osiris",
-        "Nepal",
-        "JD_Vance"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        284300,
-        121894,
-        304766
-      ]
-    },
-    {
-      "targets": [
-        "Premier_League",
-        "Xi_Jinping",
-        "Harry_Kane"
+        "Michael_Douglas",
+        "Ilhan_Omar",
+        "Jim_Bakker"
       ],
       "viewRange": [
         50000,
@@ -4268,39 +4223,18 @@
       "difficulty": "medium",
       "distances": [
         2,
-        1
+        2
       ],
       "views": [
-        226421,
-        398426,
-        471825
+        288306,
+        308059,
+        245443
       ]
     },
     {
       "targets": [
-        "Cyberpunk:_Edgerunners",
-        "Dwayne_Johnson",
-        "Movsar_Evloev"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        128740,
-        226643,
-        81864
-      ]
-    },
-    {
-      "targets": [
-        "Anthony_Bourdain",
-        "Agnez_Mo",
+        "Lili_Reinhart",
+        "John_Mulaney",
         "Cat"
       ],
       "viewRange": [
@@ -4309,20 +4243,20 @@
       ],
       "difficulty": "medium",
       "distances": [
-        4,
-        3
+        2,
+        2
       ],
       "views": [
-        325511,
-        127064,
-        360221
+        112828,
+        405188,
+        411180
       ]
     },
     {
       "targets": [
-        "Spider-Man",
-        "Iliad",
-        "Rodri"
+        "LeBron_James",
+        "Alexandria_Ocasio-Cortez",
+        "2026_Yemen_offensives"
       ],
       "viewRange": [
         50000,
@@ -4331,40 +4265,19 @@
       "difficulty": "medium",
       "distances": [
         2,
-        3
+        2
       ],
       "views": [
-        148828,
-        82836,
-        140877
+        401151,
+        464247,
+        186068
       ]
     },
     {
       "targets": [
-        "Hannah_Waddingham",
-        "Lane_Kiffin",
-        "John_Healey"
-      ],
-      "viewRange": [
-        50000,
-        500000
-      ],
-      "difficulty": "medium",
-      "distances": [
-        4,
-        3
-      ],
-      "views": [
-        334318,
-        141402,
-        58399
-      ]
-    },
-    {
-      "targets": [
-        "Tilcayo",
-        "Theodore_Roosevelt",
-        "Stella_Lefty"
+        "James_Blunt",
+        "Tom_Cruise",
+        "Mike_Norvell"
       ],
       "viewRange": [
         50000,
@@ -4376,16 +4289,79 @@
         4
       ],
       "views": [
-        209153,
-        218224,
-        295161
+        426900,
+        347881,
+        114274
       ]
     },
     {
       "targets": [
-        "Ashlyn_Harris",
-        "Alexandra_Eala",
-        "Emmy_Rossum"
+        "Alternative_for_Germany",
+        "Dune:_Part_Three",
+        "Kim_Jong_Un"
+      ],
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "distances": [
+        4,
+        2
+      ],
+      "views": [
+        61780,
+        453212,
+        312047
+      ]
+    },
+    {
+      "targets": [
+        "Brian_Wilson",
+        "Natalie_Wood",
+        "Hannah_Waddingham"
+      ],
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        259247,
+        179535,
+        351166
+      ]
+    },
+    {
+      "targets": [
+        "Michael_Sheen",
+        "Kylie_Jenner",
+        "John_Steinbeck"
+      ],
+      "viewRange": [
+        50000,
+        500000
+      ],
+      "difficulty": "medium",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        234054,
+        235400,
+        178535
+      ]
+    },
+    {
+      "targets": [
+        "Christopher_Abbott",
+        "John_McLaughry",
+        "Kenneth_Walker_III"
       ],
       "viewRange": [
         50000,
@@ -4397,373 +4373,142 @@
         3
       ],
       "views": [
-        185048,
-        76418,
-        233137
+        270637,
+        173824,
+        51317
       ]
     },
     {
       "targets": [
-        "Twenty20",
-        "Cricinfo",
-        "Ambala"
+        "Avatar:_Seven_Havens",
+        "Vinnie_Jones",
+        "Hasan_Piker"
       ],
       "viewRange": [
-        5000,
-        50000
+        50000,
+        500000
       ],
-      "difficulty": "hard",
-      "distances": [
-        1,
-        3
-      ],
-      "views": [
-        9563,
-        16847,
-        6476
-      ]
-    },
-    {
-      "targets": [
-        "Twelve-step_program",
-        "Cult_following",
-        "Indie_pop"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        2,
-        4
-      ],
-      "views": [
-        12642,
-        29871,
-        11232
-      ]
-    },
-    {
-      "targets": [
-        "Mixed_martial_arts",
-        "Orenburg",
-        "Sunzha"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        27542,
-        5379,
-        5153
-      ]
-    },
-    {
-      "targets": [
-        "Internet_service_provider",
-        "Open-source_software",
-        "Kintsugi"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        2,
-        3
-      ],
-      "views": [
-        10512,
-        17249,
-        42209
-      ]
-    },
-    {
-      "targets": [
-        "Newhart",
-        "Purim",
-        "Potato_pancake"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
+      "difficulty": "medium",
       "distances": [
         3,
         3
       ],
       "views": [
-        12930,
-        16002,
-        9361
+        274727,
+        116974,
+        451285
       ]
     },
     {
       "targets": [
-        "Coty",
-        "Gloucestershire",
-        "City"
+        "Jack_Lowden",
+        "Steve_Jobs",
+        "Resident_Evil"
       ],
       "viewRange": [
-        5000,
-        50000
+        50000,
+        500000
       ],
-      "difficulty": "hard",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        5811,
-        25458,
-        33577
-      ]
-    },
-    {
-      "targets": [
-        "County_seat",
-        "Town",
-        "Intelligence_quotient"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
+      "difficulty": "medium",
       "distances": [
         2,
         3
       ],
       "views": [
-        13603,
-        14467,
-        40947
+        420172,
+        260687,
+        194968
       ]
     },
     {
       "targets": [
-        "Colorectal_cancer",
-        "Booby_trap",
-        "Ecofascism"
+        "Ben_Shelton",
+        "Dane_Cook",
+        "Halloween"
       ],
       "viewRange": [
-        5000,
-        50000
+        50000,
+        500000
       ],
-      "difficulty": "hard",
+      "difficulty": "medium",
       "distances": [
         3,
-        4
+        3
       ],
       "views": [
-        45639,
-        12416,
-        16716
+        88833,
+        496398,
+        237125
       ]
     },
     {
       "targets": [
-        "Materials_science",
-        "Letter_bomb",
-        "Reformation"
+        "Alexander_Zverev",
+        "Georg_von_Trapp",
+        "Jude_Bellingham"
       ],
       "viewRange": [
-        5000,
-        50000
+        50000,
+        500000
       ],
-      "difficulty": "hard",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        8522,
-        5363,
-        45666
-      ]
-    },
-    {
-      "targets": [
-        "Tunnel_boring_machine",
-        "Informant",
-        "Cretaceous"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
+      "difficulty": "medium",
       "distances": [
         3,
         2
       ],
       "views": [
-        9812,
-        8315,
-        41311
+        147404,
+        55003,
+        419750
       ]
     },
     {
       "targets": [
-        "Geologic_time_scale",
-        "Mesolithic",
-        "Rhododendron"
+        "Harry_Kane",
+        "Rodrigo_Duterte",
+        "Markwayne_Mullin"
       ],
       "viewRange": [
-        5000,
-        50000
+        50000,
+        500000
       ],
-      "difficulty": "hard",
+      "difficulty": "medium",
       "distances": [
-        2,
+        3,
         2
       ],
       "views": [
-        42025,
-        16016,
-        25539
+        357856,
+        79473,
+        414058
       ]
     },
     {
       "targets": [
-        "Geographic_coordinate_system",
-        "Anchorite",
-        "Agrarianism"
+        "UFC_333",
+        "Ted_Lasso",
+        "Julia_Stiles"
       ],
       "viewRange": [
-        5000,
-        50000
+        50000,
+        500000
       ],
-      "difficulty": "hard",
+      "difficulty": "medium",
       "distances": [
         4,
-        3
+        4
       ],
       "views": [
-        26306,
-        14289,
-        10201
+        72832,
+        297626,
+        197423
       ]
     },
     {
       "targets": [
-        "Progressive_conservatism",
-        "Video_on_demand",
-        "Cameo_appearance"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        5866,
-        17244,
-        15660
-      ]
-    },
-    {
-      "targets": [
-        "Nobody_2",
-        "Galactus",
-        "Amphibian"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        5,
-        3
-      ],
-      "views": [
-        35390,
-        30619,
-        29551
-      ]
-    },
-    {
-      "targets": [
-        "College_football",
-        "Desert_climate",
-        "Mediterranean_climate"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        45047,
-        9762,
-        17253
-      ]
-    },
-    {
-      "targets": [
-        "Centre-left_politics",
-        "War_on_terror",
-        "Interstate_40"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        2,
-        3
-      ],
-      "views": [
-        10137,
-        47964,
-        13973
-      ]
-    },
-    {
-      "targets": [
-        "Namesake",
-        "Mathura",
-        "Biographical_film"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        5231,
-        8772,
-        14134
-      ]
-    },
-    {
-      "targets": [
-        "Sleeper_hit",
-        "Child_marriage",
-        "Inspector"
+        "Toonami",
+        "Air_pollution",
+        "Truancy"
       ],
       "viewRange": [
         5000,
@@ -4775,58 +4520,16 @@
         3
       ],
       "views": [
-        26820,
-        12473,
-        8161
+        16064,
+        10469,
+        14015
       ]
     },
     {
       "targets": [
-        "Conscientious_objector",
-        "Gurkha",
-        "Ecosystem"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        3,
-        2
-      ],
-      "views": [
-        16269,
-        26896,
-        16169
-      ]
-    },
-    {
-      "targets": [
-        "Coleslaw",
-        "Incumbent",
-        "Jewish_diaspora"
-      ],
-      "viewRange": [
-        5000,
-        50000
-      ],
-      "difficulty": "hard",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        23572,
-        45097,
-        25017
-      ]
-    },
-    {
-      "targets": [
-        "Buckinghamshire",
-        "Linebacker",
-        "Lead"
+        "Gujarat",
+        "Swasika",
+        "Senapathi"
       ],
       "viewRange": [
         5000,
@@ -4838,16 +4541,100 @@
         2
       ],
       "views": [
-        19793,
+        49677,
+        33619,
+        36963
+      ]
+    },
+    {
+      "targets": [
+        "Dundee",
+        "Common_law",
+        "Life"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        18841,
+        23037,
+        38553
+      ]
+    },
+    {
+      "targets": [
+        "Yoga",
+        "Orgy",
+        "Gay_bathhouse"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        31258,
+        35309,
+        11016
+      ]
+    },
+    {
+      "targets": [
+        "Domestic_violence",
+        "Bisexuality",
+        "Promiscuity"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        17074,
+        40965,
+        24189
+      ]
+    },
+    {
+      "targets": [
+        "9/11_conspiracy_theories",
+        "Talksport",
+        "Defensive_end"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
         19014,
-        36011
+        5360,
+        7164
       ]
     },
     {
       "targets": [
-        "Progressivism",
-        "Kafir",
-        "National_conservatism"
+        "Biophysics",
+        "Surveillance",
+        "Environmentalism"
       ],
       "viewRange": [
         5000,
@@ -4859,16 +4646,289 @@
         2
       ],
       "views": [
-        24175,
-        14764,
-        12319
+        7331,
+        6933,
+        6943
       ]
     },
     {
       "targets": [
-        "Geneva",
-        "Arnhem",
-        "Orient"
+        "Rationalist_community",
+        "Romantic_comedy",
+        "Science_fiction_film"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        20899,
+        15353,
+        12523
+      ]
+    },
+    {
+      "targets": [
+        "Composer",
+        "Feature_film",
+        "Link_rot"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        6403,
+        12221,
+        6741
+      ]
+    },
+    {
+      "targets": [
+        "Web_page",
+        "Basic_access_authentication",
+        "Babylon_5"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        5
+      ],
+      "views": [
+        12007,
+        9701,
+        36838
+      ]
+    },
+    {
+      "targets": [
+        "Secondary_school",
+        "Psychological_thriller",
+        "Tenochtitlan"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        3
+      ],
+      "views": [
+        17420,
+        14900,
+        38429
+      ]
+    },
+    {
+      "targets": [
+        "Llama",
+        "Nuclear_weapon",
+        "Sea_urchin"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        1
+      ],
+      "views": [
+        23957,
+        45555,
+        25975
+      ]
+    },
+    {
+      "targets": [
+        "Rainforest",
+        "Hyperthermia",
+        "Audiobook"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        16007,
+        7912,
+        5843
+      ]
+    },
+    {
+      "targets": [
+        "Motorsport",
+        "Esports",
+        "Tennis_ball"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        7842,
+        22625,
+        5950
+      ]
+    },
+    {
+      "targets": [
+        "Documentary_film",
+        "Quinoa",
+        "Quackity"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        3
+      ],
+      "views": [
+        23417,
+        30832,
+        10149
+      ]
+    },
+    {
+      "targets": [
+        "Lawyer",
+        "Typecasting",
+        "Leukemia"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        3
+      ],
+      "views": [
+        11585,
+        5617,
+        27340
+      ]
+    },
+    {
+      "targets": [
+        "Hampshire",
+        "Debutante",
+        "Sovereignty"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        23042,
+        20996,
+        14189
+      ]
+    },
+    {
+      "targets": [
+        "Surname",
+        "Spanish_naming_customs",
+        "Allende_family"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        1,
+        3
+      ],
+      "views": [
+        34659,
+        7908,
+        8332
+      ]
+    },
+    {
+      "targets": [
+        "Narcos",
+        "Singing",
+        "Gucci"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        35051,
+        8826,
+        28963
+      ]
+    },
+    {
+      "targets": [
+        "Novartis",
+        "Due_diligence",
+        "Potemkin_village"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        12899,
+        5046,
+        20856
+      ]
+    },
+    {
+      "targets": [
+        "Walgreens",
+        "Amgen",
+        "Broadway_theatre"
       ],
       "viewRange": [
         5000,
@@ -4880,16 +4940,16 @@
         2
       ],
       "views": [
-        43276,
-        9153,
-        11208
+        16921,
+        6889,
+        46530
       ]
     },
     {
       "targets": [
-        "Ptolemy",
-        "Time_signature",
-        "24-hour_clock"
+        "Graphic_novel",
+        "Rhinoplasty",
+        "Wide_receiver"
       ],
       "viewRange": [
         5000,
@@ -4897,20 +4957,62 @@
       ],
       "difficulty": "hard",
       "distances": [
-        2,
-        2
+        4,
+        4
       ],
       "views": [
-        29532,
-        13175,
-        17465
+        12683,
+        5327,
+        15604
       ]
     },
     {
       "targets": [
-        "Julian_calendar",
-        "Time",
-        "Earth's_rotation"
+        "Guest_appearance",
+        "Prisoner_of_war",
+        "Jena"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        3
+      ],
+      "views": [
+        6452,
+        27410,
+        7824
+      ]
+    },
+    {
+      "targets": [
+        "Golf",
+        "Coma",
+        "Labyrinth"
+      ],
+      "viewRange": [
+        5000,
+        50000
+      ],
+      "difficulty": "hard",
+      "distances": [
+        3,
+        3
+      ],
+      "views": [
+        19887,
+        16511,
+        15076
+      ]
+    },
+    {
+      "targets": [
+        "Brainwashing",
+        "Dystopia",
+        "Horror_film"
       ],
       "viewRange": [
         5000,
@@ -4922,16 +5024,16 @@
         2
       ],
       "views": [
-        37131,
-        34133,
-        18070
+        13390,
+        27080,
+        31649
       ]
     },
     {
       "targets": [
-        "Darwin's_fox",
-        "Cynophobia",
-        "Homemaking"
+        "Antifeminism",
+        "Alt-tech",
+        "Gynocentrism"
       ],
       "viewRange": [
         1000,
@@ -4940,19 +5042,103 @@
       "difficulty": "expert",
       "distances": [
         2,
-        4
+        1
       ],
       "views": [
-        1711,
-        2558,
-        2624
+        3428,
+        4068,
+        1427
       ]
     },
     {
       "targets": [
-        "Dabur",
-        "Virajpet",
-        "Nalchik"
+        "Free_throw",
+        "Class_collaboration",
+        "Modular_exponentiation"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        4,
+        4
+      ],
+      "views": [
+        3270,
+        2485,
+        2053
+      ]
+    },
+    {
+      "targets": [
+        "Fascist_syndicalism",
+        "Right-wing_authoritarianism",
+        "Early_music"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        1291,
+        1875,
+        1669
+      ]
+    },
+    {
+      "targets": [
+        "Folk_dance",
+        "Provenance",
+        "Patent_troll"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        2253,
+        4963,
+        2107
+      ]
+    },
+    {
+      "targets": [
+        "Fan_labor",
+        "Biopiracy",
+        "Hemostasis"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        1,
+        4
+      ],
+      "views": [
+        2032,
+        1117,
+        1918
+      ]
+    },
+    {
+      "targets": [
+        "Cardiac_surgery",
+        "Appropriate_technology",
+        "Online_community"
       ],
       "viewRange": [
         1000,
@@ -4964,16 +5150,289 @@
         3
       ],
       "views": [
-        4264,
-        4278,
-        3192
+        3737,
+        1342,
+        2547
       ]
     },
     {
       "targets": [
-        "Nazran",
-        "Double-double",
-        "Witness"
+        "Tax_resistance",
+        "Newseum",
+        "Digital_rupee"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        1221,
+        4420,
+        1342
+      ]
+    },
+    {
+      "targets": [
+        "Half-mast",
+        "Whaler",
+        "Fur_clothing"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        3214,
+        4031,
+        2943
+      ]
+    },
+    {
+      "targets": [
+        "Apple_car_project",
+        "Junior_college",
+        "Personal_seat_license"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        3,
+        3
+      ],
+      "views": [
+        2730,
+        2467,
+        1519
+      ]
+    },
+    {
+      "targets": [
+        "Computer-mediated_communication",
+        "Browser_extension",
+        "Microblogging"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        1
+      ],
+      "views": [
+        1232,
+        4499,
+        3421
+      ]
+    },
+    {
+      "targets": [
+        "Ballotpedia",
+        "Filene's",
+        "Eixample"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        3,
+        5
+      ],
+      "views": [
+        4106,
+        2382,
+        2696
+      ]
+    },
+    {
+      "targets": [
+        "Public_housing",
+        "City_block",
+        "Code_of_conduct"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        1,
+        3
+      ],
+      "views": [
+        4984,
+        3842,
+        3458
+      ]
+    },
+    {
+      "targets": [
+        "Denglisch",
+        "Nintendo_data_leak",
+        "Ebola-chan"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        1419,
+        2678,
+        1275
+      ]
+    },
+    {
+      "targets": [
+        "Stud_farm",
+        "Saratoga_campaign",
+        "Wiki_software"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        3,
+        5
+      ],
+      "views": [
+        1833,
+        3249,
+        4757
+      ]
+    },
+    {
+      "targets": [
+        "Ridesharing_company",
+        "Strategic_planning",
+        "Prior_art"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        3078,
+        2521,
+        1107
+      ]
+    },
+    {
+      "targets": [
+        "Online_advertising",
+        "Unconference",
+        "Two-sided_market"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        3,
+        2
+      ],
+      "views": [
+        4352,
+        1367,
+        1251
+      ]
+    },
+    {
+      "targets": [
+        "Fangoria",
+        "Gizmodo",
+        "Quickstep"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        5
+      ],
+      "views": [
+        3729,
+        2324,
+        1980
+      ]
+    },
+    {
+      "targets": [
+        "Aintree",
+        "Multiplication_table",
+        "Future_plc"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        3
+      ],
+      "views": [
+        4629,
+        3089,
+        3197
+      ]
+    },
+    {
+      "targets": [
+        "Economic_inequality",
+        "Agrarian_society",
+        "Securities_fraud"
+      ],
+      "viewRange": [
+        1000,
+        5000
+      ],
+      "difficulty": "expert",
+      "distances": [
+        2,
+        2
+      ],
+      "views": [
+        4916,
+        3180,
+        4521
+      ]
+    },
+    {
+      "targets": [
+        "Stay-at-home_dad",
+        "Character_class",
+        "Deck-building_game"
       ],
       "viewRange": [
         1000,
@@ -4982,61 +5441,19 @@
       "difficulty": "expert",
       "distances": [
         5,
-        5
-      ],
-      "views": [
-        2112,
-        3318,
-        1865
-      ]
-    },
-    {
-      "targets": [
-        "Voice-over",
-        "Power_outage",
-        "Aerostat"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        3,
         3
       ],
       "views": [
-        4079,
-        4840,
-        3786
+        3366,
+        3042,
+        1646
       ]
     },
     {
       "targets": [
-        "Pinback",
-        "Socialism_in_India",
-        "Bolivarianism"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        4307,
-        1326,
-        2498
-      ]
-    },
-    {
-      "targets": [
-        "Encounter_killing",
-        "Fazilka_district",
-        "Health_technology"
+        "Crowdfunding",
+        "Shorea_robusta",
+        "Observational_learning"
       ],
       "viewRange": [
         1000,
@@ -5048,37 +5465,16 @@
         3
       ],
       "views": [
-        4067,
-        3033,
-        2884
+        4872,
+        3640,
+        1248
       ]
     },
     {
       "targets": [
-        "Murdoc",
-        "Responsible_government",
-        "Judicial_independence"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        2431,
-        3580,
-        1176
-      ]
-    },
-    {
-      "targets": [
-        "Nothofagus",
-        "History_of_whaling",
-        "Tangihanga"
+        "Cat_pheromone",
+        "Trichromacy",
+        "Phoca"
       ],
       "viewRange": [
         1000,
@@ -5090,16 +5486,16 @@
         2
       ],
       "views": [
-        2355,
-        3064,
-        1009
+        1310,
+        4205,
+        1367
       ]
     },
     {
       "targets": [
-        "Tagline",
-        "Film_criticism",
-        "Gettr"
+        "Burmilla",
+        "Yellow-throated_marten",
+        "Partnership"
       ],
       "viewRange": [
         1000,
@@ -5111,100 +5507,16 @@
         3
       ],
       "views": [
-        2192,
-        3783,
-        1524
+        1548,
+        3621,
+        2839
       ]
     },
     {
       "targets": [
-        "Portoferraio",
-        "Computational_chemistry",
-        "Logic_programming"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        3,
-        5
-      ],
-      "views": [
-        1561,
-        2200,
-        3452
-      ]
-    },
-    {
-      "targets": [
-        "Exception_handling",
-        "Caml",
-        "Opcode"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        1671,
-        1361,
-        2598
-      ]
-    },
-    {
-      "targets": [
-        "Reflective_programming",
-        "Delimiter",
-        "Salinan"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        2,
-        4
-      ],
-      "views": [
-        2988,
-        2212,
-        1128
-      ]
-    },
-    {
-      "targets": [
-        "Deep_focus",
-        "Monochrome_photography",
-        "Indoor_soccer"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        2,
-        3
-      ],
-      "views": [
-        4263,
-        1903,
-        3138
-      ]
-    },
-    {
-      "targets": [
-        "Columbia_blue",
-        "Silicate",
-        "Marble_sculpture"
+        "Marketing_mix",
+        "Line_of_credit",
+        "Target_audience"
       ],
       "viewRange": [
         1000,
@@ -5216,100 +5528,16 @@
         2
       ],
       "views": [
-        1250,
-        4126,
-        1301
+        4041,
+        1399,
+        1610
       ]
     },
     {
       "targets": [
-        "Slam_dunk",
-        "Minnesota's_congressional_delegations",
-        "Right-wing_authoritarianism"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        4,
-        3
-      ],
-      "views": [
-        4218,
-        1576,
-        2438
-      ]
-    },
-    {
-      "targets": [
-        "Ios",
-        "Comscore",
-        "Software_categories"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        2,
-        3
-      ],
-      "views": [
-        4631,
-        1788,
-        3728
-      ]
-    },
-    {
-      "targets": [
-        "Zap2it",
-        "Sextans",
-        "Deleted_scene"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        4,
-        4
-      ],
-      "views": [
-        2075,
-        1301,
-        2110
-      ]
-    },
-    {
-      "targets": [
-        "Rhus_glabra",
-        "Populus_grandidentata",
-        "Steam_distillation"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        1865,
-        1687,
-        1786
-      ]
-    },
-    {
-      "targets": [
-        "Arabizi",
-        "Fan_art",
-        "Shopping_cart_theory"
+        "Field_research",
+        "Product_lifecycle",
+        "S_corporation"
       ],
       "viewRange": [
         1000,
@@ -5321,135 +5549,9 @@
         2
       ],
       "views": [
-        2991,
-        4341,
-        4181
-      ]
-    },
-    {
-      "targets": [
-        "Schizoposting",
-        "Catholic_school",
-        "Cannabis_culture"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        3,
-        3
-      ],
-      "views": [
-        2080,
-        3252,
-        3543
-      ]
-    },
-    {
-      "targets": [
-        "Hung_parliament",
-        "Matron",
-        "Israeli_war_cabinet"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        4,
-        2
-      ],
-      "views": [
-        4108,
-        1792,
-        1467
-      ]
-    },
-    {
-      "targets": [
-        "Strike_rate",
-        "Comic_relief",
-        "Damallsvenskan"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        5,
-        5
-      ],
-      "views": [
-        1028,
-        2148,
-        1773
-      ]
-    },
-    {
-      "targets": [
-        "Parmalat",
-        "Ferrari_640",
-        "High_modernism"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        2,
-        3
-      ],
-      "views": [
-        3698,
-        1494,
-        1271
-      ]
-    },
-    {
-      "targets": [
-        "Media_circus",
-        "Hi5",
-        "Nexopia"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        3878,
-        4288,
-        1181
-      ]
-    },
-    {
-      "targets": [
-        "Behance",
-        "Kuaishou",
-        "Special-purpose_acquisition_company"
-      ],
-      "viewRange": [
-        1000,
-        5000
-      ],
-      "difficulty": "expert",
-      "distances": [
-        2,
-        2
-      ],
-      "views": [
-        4421,
-        4780,
-        4942
+        1108,
+        2770,
+        1626
       ]
     }
   ]
