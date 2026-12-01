@@ -279,6 +279,10 @@ if (DATABASE_URL) {
       max: 5,
       idleTimeoutMillis: 30000,
       connectionTimeoutMillis: 5000,
+      // A DB that accepts connections and then hangs held all 5 clients
+      // forever; every later write then failed after the 5 s connect wait.
+      statement_timeout: 5000,
+      query_timeout: 8000,
     });
     // A pool 'error' (idle client dropped by the server) is emitted on the pool,
     // not a query — without this listener it would crash the process.
@@ -607,6 +611,7 @@ function allowPerfGlobal() {
 // as literal `true`, and unknown fields are dropped. Returns null (log nothing)
 // for anything without a usable total_ms.
 const PERF_MAX_BODY = 2048; // a real report is ~300 bytes
+const BEACON_MAX_BODY = 4096; // /clientlog (stack capped at 1200 chars) and /pageview
 const PERF_MAX_MS = 10 * 60 * 1000;
 const PERF_MAX_BYTES = 50_000_000;
 const PERF_ERR_CLASSES = new Set(['timeout', 'http', 'network', 'render']);
@@ -656,7 +661,8 @@ function sendGA4({ clientId, name, params = {} }) {
       events: [{ name, params: { engagement_time_msec: 100, delivery: 'server', ...params } }],
     });
     // global fetch (Node 18+; this app requires >=20). Intentionally not awaited.
-    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+    // Timed out: a hung GA endpoint otherwise holds each socket for minutes.
+    fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: AbortSignal.timeout(5000) })
       .catch((e) => logEvent('analytics_ga4_failed', { name, message: e && e.message }));
   } catch (e) {
     logEvent('analytics_ga4_failed', { name, message: e && e.message });
@@ -850,6 +856,12 @@ function parseViewRange(raw) {
 }
 
 function generateRoomCode() {
+  // 16^5 codes. A collision used to overwrite a live room (its marathon timer
+  // then sent game_over to the new room), so draw again while the code is taken.
+  for (let i = 0; i < 20; i++) {
+    const code = crypto.randomBytes(3).toString('hex').toUpperCase().slice(0, 5);
+    if (!rooms.has(code)) return code;
+  }
   return crypto.randomBytes(3).toString('hex').toUpperCase().slice(0, 5);
 }
 
@@ -2312,6 +2324,12 @@ function wikiAPIOnce(params, lang = DEFAULT_LANG) {
     req.setTimeout(WIKI_REQUEST_TIMEOUT_MS, () => {
       req.destroy(new Error('wiki request timeout'));
     });
+    // req.setTimeout is an IDLE timer: a response that drips one byte every
+    // few seconds never trips it and holds one of the WIKI_MAX_CONCURRENT
+    // slots for good (four of those stop every Wikipedia call). This is the
+    // hard deadline for the whole request.
+    const hardTimer = setTimeout(() => req.destroy(new Error('wiki request deadline')), WIKI_REQUEST_TIMEOUT_MS * 2);
+    req.on('close', () => clearTimeout(hardTimer));
   }).finally(() => {
     if (sentAt) perfSample('wikiRequestMs', Date.now() - sentAt);
     perfCount('wikiRequests');
@@ -3337,6 +3355,9 @@ function newPlayerState(name, roomColorIndex) {
     finishTime: null,
     // Tri mode: which targets has this player visited
     visited: [],
+    // distances[i] is the hop count of path[i]. Missing here, warmDestination
+    // threw on p.distances[0] for a late joiner and skipped the broadcast.
+    distances: [],
   };
 }
 
@@ -3702,7 +3723,12 @@ async function isLegalMove(from, target, lang = DEFAULT_LANG) {
     // call, the fetch errored mid-pagination and the returned set may be
     // missing the clicked link — fail open rather than reject a real move.
     if (cacheGet(linkCache, cacheKey(lang, fromCanonical)) === undefined) return true;
-    if (outLinks.size === 0) return true; // dead-end or empty fetch — fail open
+    // An empty set used to pass every move ("dead-end or empty fetch — fail
+    // open"). A red link (a page that does not exist) has an empty set, so one
+    // step onto a red link let a modified client jump to any article, the
+    // destination included, on the daily too. A complete-but-empty set now
+    // goes on to the pltitles probe below: it repairs a stale set for a real
+    // page and rejects a move off a missing page.
 
     if (outLinks.has(targetNorm)) return true;
 
@@ -3860,6 +3886,10 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       const code = (msg.code || '').toUpperCase().trim();
       const room = rooms.get(code);
       if (!room) return { ok: false, error: 'Room not found' };
+      // Solo and daily rooms have no invite. After game_over they have
+      // started=false, so a guessed code let a stranger join a finished daily
+      // room and rename its leaderboard entry. Same reply as a missing room.
+      if (room.singlePlayer || room.daily) return { ok: false, error: 'Room not found' };
       if (room.started) return { ok: false, error: 'Game already in progress' };
       if (room.players.size >= MAX_ROOM_PLAYERS) return { ok: false, error: `Room is full (max ${MAX_ROOM_PLAYERS})` };
 
@@ -4889,7 +4919,35 @@ function readBeaconBody(req, max) {
   });
 }
 
+// /validate-dest reaches Wikipedia on every call at player priority, so a loop
+// of it could starve the click checks (multiplayer clicks then pass the 3 s
+// deadline unchecked). Per IP: burst 10, then 1/s. Globally: burst 20, then 5/s.
+const validateDestBuckets = new Map(); // ip -> { tokens, last }
+const _validateDestGlobal = { tokens: 20, last: 0 };
+function takeToken(b, max, perSec, now) {
+  if (!b.last) b.last = now;
+  b.tokens = Math.min(max, b.tokens + (Math.max(0, now - b.last) / 1000) * perSec);
+  b.last = now;
+  if (b.tokens < 1) return false;
+  b.tokens -= 1;
+  return true;
+}
+function allowValidateDest(ip) {
+  const now = Date.now();
+  let b = validateDestBuckets.get(ip);
+  if (!b) {
+    if (validateDestBuckets.size > 5000) { const o = validateDestBuckets.keys().next().value; if (o !== undefined) validateDestBuckets.delete(o); }
+    b = { tokens: 10, last: now };
+    validateDestBuckets.set(ip, b);
+  }
+  return takeToken(b, 10, 1, now) && takeToken(_validateDestGlobal, 20, 5, now);
+}
+
 function cors(res) {
+  // Cheap hardening for every response. No CSP or frame-ancestors yet: see the
+  // audit notes (inline handlers and possible embeds need checking first).
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Player-Id, X-Csrf-Token');
@@ -4929,6 +4987,7 @@ const server = http.createServer(async (req, res) => {
   // capped at 25 entries. Cache-Control: no-store so each result-screen view
   // gets the freshest standings.
   if (parsed.pathname === '/daily/leaderboard' && req.method === 'GET') {
+    res.setHeader('X-Robots-Tag', 'noindex');
     // The date must be a real calendar day, not just the right shape: a
     // "2026-10-00" passes the regex and the lexical clamp below, then makes
     // utcDateStr throw on an Invalid Date inside getLeaderboard. That left
@@ -4976,7 +5035,10 @@ const server = http.createServer(async (req, res) => {
   if (parsed.pathname === '/clientlog' && req.method === 'POST') {
     if (!allowClientLog(clientIpFromReq(req))) { res.writeHead(429); res.end(); return; }
     try {
-      const data = JSON.parse(await readBody(req));
+      // A real report is under 2 KB; readBody allowed 1 MB per request.
+      const raw = await readBeaconBody(req, BEACON_MAX_BODY);
+      if (raw === null) res.setHeader('Connection', 'close');
+      const data = JSON.parse(raw);
       const message = String(data.message || '').slice(0, 300);
       if (!isNoiseClientError(message)) {
         const kind = data.kind === 'client_unhandledrejection' ? 'client_unhandledrejection' : 'client_error';
@@ -5010,7 +5072,9 @@ const server = http.createServer(async (req, res) => {
     if (isBotUA(req.headers['user-agent'])) { res.writeHead(204); res.end(); return; }
     if (!underPageviewDailyCap(clientIpFromReq(req))) { res.writeHead(204); res.end(); return; }
     try {
-      const data = JSON.parse(await readBody(req));
+      const raw = await readBeaconBody(req, BEACON_MAX_BODY);
+      if (raw === null) res.setHeader('Connection', 'close');
+      const data = JSON.parse(raw);
       const visitorId = sanitizeVid(data.vid);
       const gaClientId = sanitizeGaClientId(data.gacid) || visitorId;
       const page = typeof data.page === 'string' ? data.page.slice(0, 200) : null;
@@ -5062,6 +5126,15 @@ const server = http.createServer(async (req, res) => {
   // limiter; results are cached so repeated checks are cheap. Player priority:
   // someone is typing into the form and waiting on the warning.
   if (parsed.pathname === '/validate-dest' && req.method === 'GET') {
+    res.setHeader('X-Robots-Tag', 'noindex');
+    // Over the limit: ok:false. The client shows no warning and does not
+    // cache the reply (it caches only ok:true), so a real player is never
+    // blocked and the next keystroke asks again.
+    if (!allowValidateDest(clientIpFromReq(req))) {
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '1' });
+      res.end(JSON.stringify({ ok: false, error: 'rate_limited' }));
+      return;
+    }
     const title = parsed.query.title;
     const lang = normalizeLang(parsed.query.lang);
     if (!title || !isValidArticle(title)) {
@@ -5083,6 +5156,9 @@ const server = http.createServer(async (req, res) => {
   // know the puzzle pool. Cached for 5 min — same puzzle for 24h, but a
   // shorter cache lets us push a hot-fix to the picker without 24h drag.
   if (parsed.pathname === '/daily') {
+    // JSON for the home screen, not a page. Google crawled it and listed it
+    // as "Crawled - currently not indexed" (Search Console, Nov 2026).
+    res.setHeader('X-Robots-Tag', 'noindex');
     const c = getDailyChallenge();
     if (!c) {
       res.writeHead(503, { 'Content-Type': 'application/json' });
@@ -5107,6 +5183,7 @@ const server = http.createServer(async (req, res) => {
   // ever becomes async). Intentionally tiny + unlogged so probe traffic
   // doesn't pollute access logs at 1 req/s.
   if (parsed.pathname === '/health') {
+    res.setHeader('X-Robots-Tag', 'noindex');
     const loadedLangs = Object.keys(puzzlePools).filter(l => puzzlePools[l]?.pairs?.length > 0);
     const ready = loadedLangs.length > 0 && !!indexHtmlRaw;
     const body = JSON.stringify({
@@ -5293,7 +5370,11 @@ const server = http.createServer(async (req, res) => {
       playerId = generatePlayerId();
       existing = undefined;
     }
-    if (!playerId) {
+    // A fresh connect may offer its old id (after a server restart), but only
+    // in our own format. Any string used to be accepted: a 2,000-char id with
+    // quotes went out in every player_list and broke the race rail's
+    // querySelector('[data-pid=...]') for the whole room.
+    if (typeof playerId !== 'string' || !/^[0-9a-f]{16}$/.test(playerId)) {
       playerId = generatePlayerId();
     }
 
