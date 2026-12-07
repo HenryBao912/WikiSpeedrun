@@ -89,6 +89,7 @@ const MIN_POOL_SHARE = 0.5;
 // "Killing of X", "X massacre", "serial killer"; bare "murder"/"killer" would
 // also drop fiction (Murder on the Orient Express, The Killers), so the
 // crime patterns are phrase-shaped.
+const { tagPeople } = require('./tagPeople');
 const { DENY_RE: DENY_WORDS } = require('../safeTitles'); // the word list lives in safeTitles.js (Safe mode uses its explicit subset)
 function isDeniedTitle(title) {
   const spaced = title.replace(/_/g, ' ');
@@ -604,8 +605,13 @@ async function generateForLang(lang) {
 
   const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
   const outPath = path.join(OUT_DIR, `puzzlePool.${lang}.json`);
+  // The daily caps person destinations and holds them to a higher bar; the
+  // flag says which pairs those are (scripts/tagPeople.js). Pairs Wikidata
+  // did not answer for count as not people, so the summary shows how many.
+  const tagged = await tagPeople(pool, lang);
   const summary = poolSummary(readPoolFile(outPath), pool)
-    + `\n\nPage views: ${measureStats.ok} measured, ${measureStats.failed} failed after retries (${measureStats.retried} retries), ${measureStats.inflated} titles dropped as inflated.`;
+    + `\n\nPage views: ${measureStats.ok} measured, ${measureStats.failed} failed after retries (${measureStats.retried} retries), ${measureStats.inflated} titles dropped as inflated.`
+    + `\n\nPeople: ${tagged.person} of ${tagged.total} pair destinations are people; ${tagged.unknown} not found in Wikidata${tagged.unknown > 0 ? ' (re-run `node scripts/tagPeople.js` on this branch)' : ''}.`;
   console.log(`\n${summary}`);
   const problems = poolProblems(pool);
   if (problems.length > 0) {

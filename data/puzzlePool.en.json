@@ -15,7 +15,8 @@
         "origin": 2798617,
         "destination": 1248713,
         "destinationSteady": 316446
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "YouTube",
@@ -30,7 +31,8 @@
         "origin": 1262998,
         "destination": 630490,
         "destinationSteady": 464982
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "James_Talarico",
@@ -45,7 +47,8 @@
         "origin": 814492,
         "destination": 933182,
         "destinationSteady": 933182
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Elon_Musk",
@@ -60,7 +63,8 @@
         "origin": 779593,
         "destination": 1546070,
         "destinationSteady": 1486620
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Matthew_McConaughey",
@@ -75,7 +79,8 @@
         "origin": 744343,
         "destination": 983888,
         "destinationSteady": 34147
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Instagram",
@@ -90,7 +95,8 @@
         "origin": 900764,
         "destination": 1799655,
         "destinationSteady": 1746169
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Facebook",
@@ -105,7 +111,8 @@
         "origin": 593935,
         "destination": 582604,
         "destinationSteady": 518239
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Chris_Hansen",
@@ -120,7 +127,8 @@
         "origin": 815076,
         "destination": 546159,
         "destinationSteady": 467097
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Dolly_Parton",
@@ -135,7 +143,8 @@
         "origin": 550430,
         "destination": 504531,
         "destinationSteady": 504531
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Jeff_Bezos",
@@ -150,7 +159,8 @@
         "origin": 1474644,
         "destination": 2906469,
         "destinationSteady": 111000
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "World_War_II",
@@ -165,7 +175,8 @@
         "origin": 638789,
         "destination": 727019,
         "destinationSteady": 39470
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Sydney_Sweeney",
@@ -180,7 +191,8 @@
         "origin": 655679,
         "destination": 600091,
         "destinationSteady": 549971
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Avengers:_Doomsday",
@@ -195,7 +207,8 @@
         "origin": 741251,
         "destination": 508427,
         "destinationSteady": 286161
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Slow_Horses",
@@ -210,7 +223,8 @@
         "origin": 1179791,
         "destination": 650065,
         "destinationSteady": 440290
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Michael_Jackson",
@@ -225,7 +239,8 @@
         "origin": 600468,
         "destination": 828742,
         "destinationSteady": 625019
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Anna's_Archive",
@@ -240,7 +255,8 @@
         "origin": 1881763,
         "destination": 542783,
         "destinationSteady": 542783
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Taylor_Swift",
@@ -255,7 +271,8 @@
         "origin": 528143,
         "destination": 535838,
         "destinationSteady": 336900
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Donald_Trump",
@@ -270,7 +287,8 @@
         "origin": 1000354,
         "destination": 713336,
         "destinationSteady": 349137
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Julia_Stiles",
@@ -285,7 +303,8 @@
         "origin": 693135,
         "destination": 545695,
         "destinationSteady": 342151
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Heath_Ledger",
@@ -300,7 +319,8 @@
         "origin": 571409,
         "destination": 1180749,
         "destinationSteady": 348739
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Ben_Affleck",
@@ -315,7 +335,8 @@
         "origin": 589309,
         "destination": 561471,
         "destinationSteady": 561471
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "American_Horror_Story",
@@ -330,7 +351,8 @@
         "origin": 615520,
         "destination": 793038,
         "destinationSteady": 128750
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Ansel_Adams",
@@ -345,7 +367,8 @@
         "origin": 2229599,
         "destination": 632536,
         "destinationSteady": 350967
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Mandaadi",
@@ -360,7 +383,8 @@
         "origin": 512168,
         "destination": 727019,
         "destinationSteady": 39470
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Elizabeth_Holmes",
@@ -375,7 +399,8 @@
         "origin": 2906469,
         "destination": 508427,
         "destinationSteady": 286161
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "United_States",
@@ -390,7 +415,8 @@
         "origin": 1546070,
         "destination": 933182,
         "destinationSteady": 933182
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Alan_Ritchson",
@@ -405,7 +431,8 @@
         "origin": 526774,
         "destination": 793038,
         "destinationSteady": 128750
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Chris_Hansen",
@@ -420,7 +447,8 @@
         "origin": 815076,
         "destination": 1180749,
         "destinationSteady": 348739
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Elon_Musk",
@@ -435,7 +463,8 @@
         "origin": 779593,
         "destination": 1248713,
         "destinationSteady": 316446
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Taylor_Swift",
@@ -450,7 +479,8 @@
         "origin": 528143,
         "destination": 650065,
         "destinationSteady": 440290
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Instagram",
@@ -465,7 +495,8 @@
         "origin": 900764,
         "destination": 535838,
         "destinationSteady": 336900
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Instagram",
@@ -480,7 +511,8 @@
         "origin": 900764,
         "destination": 693135,
         "destinationSteady": 114477
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "American_Horror_Story",
@@ -495,7 +527,8 @@
         "origin": 615520,
         "destination": 983888,
         "destinationSteady": 34147
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Facebook",
@@ -510,7 +543,8 @@
         "origin": 593935,
         "destination": 600091,
         "destinationSteady": 549971
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Ella_Langley",
@@ -525,7 +559,8 @@
         "origin": 546159,
         "destination": 658886,
         "destinationSteady": 646157
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Anne_Hathaway",
@@ -540,7 +575,8 @@
         "origin": 704403,
         "destination": 713336,
         "destinationSteady": 349137
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Hayden_Panettiere",
@@ -555,7 +591,8 @@
         "origin": 542783,
         "destination": 900764,
         "destinationSteady": 599879
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "World_War_II",
@@ -570,7 +607,8 @@
         "origin": 638789,
         "destination": 550430,
         "destinationSteady": 231595
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Ansel_Adams",
@@ -585,7 +623,8 @@
         "origin": 2229599,
         "destination": 1179791,
         "destinationSteady": 286054
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "ChatGPT",
@@ -600,7 +639,8 @@
         "origin": 1799655,
         "destination": 1262998,
         "destinationSteady": 1025169
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Artificial_intelligence",
@@ -615,7 +655,8 @@
         "origin": 545695,
         "destination": 571409,
         "destinationSteady": 327663
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Donald_Trump",
@@ -630,7 +671,8 @@
         "origin": 1000354,
         "destination": 545695,
         "destinationSteady": 342151
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Anna's_Archive",
@@ -645,7 +687,8 @@
         "origin": 1881763,
         "destination": 627346,
         "destinationSteady": 627346
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Google",
@@ -660,7 +703,8 @@
         "origin": 582604,
         "destination": 593935,
         "destinationSteady": 505433
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Tom_Cruise",
@@ -675,7 +719,8 @@
         "origin": 630490,
         "destination": 582604,
         "destinationSteady": 518239
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Cristiano_Ronaldo",
@@ -690,7 +735,8 @@
         "origin": 828742,
         "destination": 561471,
         "destinationSteady": 561471
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Sydney_Sweeney",
@@ -705,7 +751,8 @@
         "origin": 655679,
         "destination": 1070147,
         "destinationSteady": 554575
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Benjamin_Netanyahu",
@@ -720,7 +767,8 @@
         "origin": 632536,
         "destination": 517164,
         "destinationSteady": 508441
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Facebook",
@@ -735,7 +783,8 @@
         "origin": 593935,
         "destination": 744343,
         "destinationSteady": 330046
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Ben_Affleck",
@@ -750,7 +799,8 @@
         "origin": 589309,
         "destination": 502628,
         "destinationSteady": 142933
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Michael_Jackson",
@@ -765,7 +815,8 @@
         "origin": 600468,
         "destination": 814492,
         "destinationSteady": 282982
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "2026_Asian_Games",
@@ -780,7 +831,8 @@
         "origin": 2798617,
         "destination": 526774,
         "destinationSteady": 526774
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Theranos",
@@ -795,7 +847,8 @@
         "origin": 727019,
         "destination": 528143,
         "destinationSteady": 368426
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "United_States",
@@ -810,7 +863,8 @@
         "origin": 1546070,
         "destination": 600091,
         "destinationSteady": 549971
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Madonna",
@@ -825,7 +879,8 @@
         "origin": 535838,
         "destination": 571409,
         "destinationSteady": 327663
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Nathan_Fielder",
@@ -840,7 +895,8 @@
         "origin": 983888,
         "destination": 589309,
         "destinationSteady": 254407
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Elizabeth_Holmes",
@@ -855,7 +911,8 @@
         "origin": 2906469,
         "destination": 658886,
         "destinationSteady": 646157
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Matthew_McConaughey",
@@ -870,7 +927,8 @@
         "origin": 744343,
         "destination": 704403,
         "destinationSteady": 569700
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "MobLand",
@@ -885,7 +943,8 @@
         "origin": 793038,
         "destination": 655679,
         "destinationSteady": 356406
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "YouTube",
@@ -900,7 +959,8 @@
         "origin": 1262998,
         "destination": 2229599,
         "destinationSteady": 1037964
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Hayden_Panettiere",
@@ -915,7 +975,8 @@
         "origin": 542783,
         "destination": 941177,
         "destinationSteady": 383323
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Julia_Stiles",
@@ -930,7 +991,8 @@
         "origin": 693135,
         "destination": 627346,
         "destinationSteady": 627346
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Dakota_Johnson",
@@ -945,7 +1007,8 @@
         "origin": 1248713,
         "destination": 550430,
         "destinationSteady": 231595
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Chris_Hansen",
@@ -960,7 +1023,8 @@
         "origin": 815076,
         "destination": 545695,
         "destinationSteady": 342151
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Abdul_El-Sayed",
@@ -975,7 +1039,8 @@
         "origin": 1070147,
         "destination": 508427,
         "destinationSteady": 286161
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Instagram",
@@ -990,7 +1055,8 @@
         "origin": 900764,
         "destination": 828742,
         "destinationSteady": 625019
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "ChatGPT",
@@ -1005,7 +1071,8 @@
         "origin": 1799655,
         "destination": 851164,
         "destinationSteady": 101332
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Elon_Musk",
@@ -1020,7 +1087,8 @@
         "origin": 779593,
         "destination": 814492,
         "destinationSteady": 282982
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Avengers:_Doomsday",
@@ -1035,7 +1103,8 @@
         "origin": 741251,
         "destination": 615520,
         "destinationSteady": 270735
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Keri_Russell",
@@ -1050,7 +1119,8 @@
         "origin": 650065,
         "destination": 630490,
         "destinationSteady": 464982
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Anna's_Archive",
@@ -1065,7 +1135,8 @@
         "origin": 1881763,
         "destination": 638789,
         "destinationSteady": 589723
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Florence_Pugh",
@@ -1080,7 +1151,8 @@
         "origin": 1180749,
         "destination": 1474644,
         "destinationSteady": 879234
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "2026_Asian_Games",
@@ -1095,7 +1167,8 @@
         "origin": 2798617,
         "destination": 502628,
         "destinationSteady": 142933
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "2026_Iran_war",
@@ -1110,7 +1183,8 @@
         "origin": 561471,
         "destination": 546159,
         "destinationSteady": 467097
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Mandaadi",
@@ -1125,7 +1199,8 @@
         "origin": 512168,
         "destination": 504531,
         "destinationSteady": 504531
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Slow_Horses",
@@ -1140,7 +1215,8 @@
         "origin": 1179791,
         "destination": 600468,
         "destinationSteady": 600468
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Woody_Harrelson",
@@ -1155,7 +1231,8 @@
         "origin": 688386,
         "destination": 1000354,
         "destinationSteady": 886741
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Benjamin_Netanyahu",
@@ -1170,7 +1247,8 @@
         "origin": 632536,
         "destination": 713336,
         "destinationSteady": 349137
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Ted_Lasso",
@@ -1185,7 +1263,8 @@
         "origin": 933182,
         "destination": 900764,
         "destinationSteady": 599879
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Vinnie_Jones",
@@ -1200,7 +1279,8 @@
         "origin": 261904,
         "destination": 312706,
         "destinationSteady": 285174
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Bruce_Willis",
@@ -1215,7 +1295,8 @@
         "origin": 372375,
         "destination": 122491,
         "destinationSteady": 122491
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Jean_Grey",
@@ -1230,7 +1311,8 @@
         "origin": 116928,
         "destination": 185504,
         "destinationSteady": 185504
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Ferran_Torres",
@@ -1245,7 +1327,8 @@
         "origin": 104250,
         "destination": 229654,
         "destinationSteady": 185715
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Wiki",
@@ -1260,7 +1343,8 @@
         "origin": 406884,
         "destination": 292506,
         "destinationSteady": 292506
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Jacob_Elordi",
@@ -1275,7 +1359,8 @@
         "origin": 303006,
         "destination": 437927,
         "destinationSteady": 421804
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Electronic_Arts",
@@ -1290,7 +1375,8 @@
         "origin": 69302,
         "destination": 152111,
         "destinationSteady": 152111
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Vivek_Ramaswamy",
@@ -1305,7 +1391,8 @@
         "origin": 416602,
         "destination": 121035,
         "destinationSteady": 121035
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Millie_Bobby_Brown",
@@ -1320,7 +1407,8 @@
         "origin": 197985,
         "destination": 168517,
         "destinationSteady": 123209
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Cockroach_Janta_Party",
@@ -1335,7 +1423,8 @@
         "origin": 197158,
         "destination": 454681,
         "destinationSteady": 454681
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Inception",
@@ -1350,7 +1439,8 @@
         "origin": 100074,
         "destination": 187102,
         "destinationSteady": 147022
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Robert_Lewandowski",
@@ -1365,7 +1455,8 @@
         "origin": 162039,
         "destination": 234551,
         "destinationSteady": 234551
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Kristin_Chenoweth",
@@ -1380,7 +1471,8 @@
         "origin": 90286,
         "destination": 307916,
         "destinationSteady": 282151
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Caitlyn_Jenner",
@@ -1395,7 +1487,8 @@
         "origin": 267567,
         "destination": 276871,
         "destinationSteady": 169926
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Evil_Dead",
@@ -1410,7 +1503,8 @@
         "origin": 173441,
         "destination": 372169,
         "destinationSteady": 213923
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "FC_Bayern_Munich",
@@ -1425,7 +1519,8 @@
         "origin": 104544,
         "destination": 211269,
         "destinationSteady": 175530
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Emma_D'Arcy",
@@ -1440,7 +1535,8 @@
         "origin": 183102,
         "destination": 247451,
         "destinationSteady": 247451
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Minka_Kelly",
@@ -1455,7 +1551,8 @@
         "origin": 127274,
         "destination": 439278,
         "destinationSteady": 55862
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "United_Kingdom",
@@ -1470,7 +1567,8 @@
         "origin": 475742,
         "destination": 160695,
         "destinationSteady": 160695
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Kevin_Keegan",
@@ -1485,7 +1583,8 @@
         "origin": 67067,
         "destination": 235097,
         "destinationSteady": 235097
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Cleopatra",
@@ -1500,7 +1599,8 @@
         "origin": 454764,
         "destination": 65439,
         "destinationSteady": 65439
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Houthis",
@@ -1515,7 +1615,8 @@
         "origin": 441689,
         "destination": 87168,
         "destinationSteady": 87168
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Nicole_Kidman",
@@ -1530,7 +1631,8 @@
         "origin": 450384,
         "destination": 227570,
         "destinationSteady": 227570
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Timothy_Olyphant",
@@ -1545,7 +1647,8 @@
         "origin": 140839,
         "destination": 70001,
         "destinationSteady": 70001
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Mia_Goth",
@@ -1560,7 +1663,8 @@
         "origin": 323164,
         "destination": 147186,
         "destinationSteady": 147186
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "UEFA_Champions_League",
@@ -1575,7 +1679,8 @@
         "origin": 233311,
         "destination": 73290,
         "destinationSteady": 73290
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Dani_Olmo",
@@ -1590,7 +1695,8 @@
         "origin": 66609,
         "destination": 403946,
         "destinationSteady": 35709
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Robert_Kraft",
@@ -1605,7 +1711,8 @@
         "origin": 101793,
         "destination": 263472,
         "destinationSteady": 263472
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Clayface",
@@ -1620,7 +1727,8 @@
         "origin": 202961,
         "destination": 219672,
         "destinationSteady": 206099
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Spider-Man_in_film",
@@ -1635,7 +1743,8 @@
         "origin": 116566,
         "destination": 388545,
         "destinationSteady": 287329
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "IShowSpeed",
@@ -1650,7 +1759,8 @@
         "origin": 96250,
         "destination": 430279,
         "destinationSteady": 104486
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Diego_Maradona",
@@ -1665,7 +1775,8 @@
         "origin": 116152,
         "destination": 447968,
         "destinationSteady": 250183
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Travis_Kelce",
@@ -1680,7 +1791,8 @@
         "origin": 285758,
         "destination": 136769,
         "destinationSteady": 86403
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Sam_Altman",
@@ -1695,7 +1807,8 @@
         "origin": 403172,
         "destination": 107472,
         "destinationSteady": 96138
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Charlie_Kirk",
@@ -1710,7 +1823,8 @@
         "origin": 343226,
         "destination": 214807,
         "destinationSteady": 116063
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Nirmal_Purja",
@@ -1725,7 +1839,8 @@
         "origin": 179399,
         "destination": 117973,
         "destinationSteady": 117973
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Z-Library",
@@ -1740,7 +1855,8 @@
         "origin": 468875,
         "destination": 176536,
         "destinationSteady": 46307
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Practical_Magic_2",
@@ -1755,7 +1871,8 @@
         "origin": 340322,
         "destination": 88940,
         "destinationSteady": 88940
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "David_Beckham",
@@ -1770,7 +1887,8 @@
         "origin": 139772,
         "destination": 52293,
         "destinationSteady": 37660
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Guy_Ritchie",
@@ -1785,7 +1903,8 @@
         "origin": 373652,
         "destination": 172459,
         "destinationSteady": 172459
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Lainey_Wilson",
@@ -1800,7 +1919,8 @@
         "origin": 113217,
         "destination": 241711,
         "destinationSteady": 157162
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Call_of_Duty",
@@ -1815,7 +1935,8 @@
         "origin": 215401,
         "destination": 144607,
         "destinationSteady": 144607
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Michael_Olise",
@@ -1830,7 +1951,8 @@
         "origin": 209151,
         "destination": 342939,
         "destinationSteady": 143633
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Zara_Larsson",
@@ -1845,7 +1967,8 @@
         "origin": 277145,
         "destination": 224057,
         "destinationSteady": 214353
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "WhatsApp",
@@ -1860,7 +1983,8 @@
         "origin": 428790,
         "destination": 105847,
         "destinationSteady": 105847
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Spider-Man:_Homecoming",
@@ -1875,7 +1999,8 @@
         "origin": 100343,
         "destination": 111988,
         "destinationSteady": 59149
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Nobody_Wants_This",
@@ -1890,7 +2015,8 @@
         "origin": 105639,
         "destination": 161536,
         "destinationSteady": 126242
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Laestrygonians",
@@ -1905,7 +2031,8 @@
         "origin": 28935,
         "destination": 34802,
         "destinationSteady": 34802
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Perez_Hilton",
@@ -1920,7 +2047,8 @@
         "origin": 31609,
         "destination": 38417,
         "destinationSteady": 32573
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "MetLife_Stadium",
@@ -1935,7 +2063,8 @@
         "origin": 32433,
         "destination": 15166,
         "destinationSteady": 15166
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Jessica_Pegula",
@@ -1950,7 +2079,8 @@
         "origin": 24924,
         "destination": 44846,
         "destinationSteady": 44846
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Randolph_Mantooth",
@@ -1965,7 +2095,8 @@
         "origin": 33489,
         "destination": 40541,
         "destinationSteady": 4944
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Sonam_Wangchuk",
@@ -1980,7 +2111,8 @@
         "origin": 18499,
         "destination": 44447,
         "destinationSteady": 44447
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Menelaus",
@@ -1995,7 +2127,8 @@
         "origin": 26677,
         "destination": 19419,
         "destinationSteady": 19419
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Nicki_Nicole",
@@ -2010,7 +2143,8 @@
         "origin": 16657,
         "destination": 23257,
         "destinationSteady": 23257
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Amy_Hunt",
@@ -2025,7 +2159,8 @@
         "origin": 18468,
         "destination": 31930,
         "destinationSteady": 31930
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Anthony_Fauci",
@@ -2040,7 +2175,8 @@
         "origin": 46227,
         "destination": 43971,
         "destinationSteady": 43971
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Royce_White",
@@ -2055,7 +2191,8 @@
         "origin": 46850,
         "destination": 42452,
         "destinationSteady": 42452
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Ceuta",
@@ -2070,7 +2207,8 @@
         "origin": 42331,
         "destination": 45504,
         "destinationSteady": 41021
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Richard_O'Sullivan",
@@ -2085,7 +2223,8 @@
         "origin": 29031,
         "destination": 48146,
         "destinationSteady": 48146
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Mauricio_Pochettino",
@@ -2100,7 +2239,8 @@
         "origin": 39777,
         "destination": 23405,
         "destinationSteady": 23405
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Max_Holloway",
@@ -2115,7 +2255,8 @@
         "origin": 40754,
         "destination": 12115,
         "destinationSteady": 12115
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Costa_Concordia_disaster",
@@ -2130,7 +2271,8 @@
         "origin": 37840,
         "destination": 43593,
         "destinationSteady": 43593
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Nico_Williams",
@@ -2145,7 +2287,8 @@
         "origin": 30907,
         "destination": 13908,
         "destinationSteady": 13908
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Riesling",
@@ -2160,7 +2303,8 @@
         "origin": 20692,
         "destination": 31211,
         "destinationSteady": 31211
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Graham_Platner",
@@ -2175,7 +2319,8 @@
         "origin": 42294,
         "destination": 23110,
         "destinationSteady": 19334
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Harry_Brook",
@@ -2190,7 +2335,8 @@
         "origin": 29445,
         "destination": 26514,
         "destinationSteady": 26514
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "2026_Venezuela_earthquakes",
@@ -2205,7 +2351,8 @@
         "origin": 32443,
         "destination": 12969,
         "destinationSteady": 12969
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Vozinha",
@@ -2220,7 +2367,8 @@
         "origin": 39606,
         "destination": 23206,
         "destinationSteady": 23206
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Pedro_Porro",
@@ -2235,7 +2383,8 @@
         "origin": 19150,
         "destination": 29885,
         "destinationSteady": 18960
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Vinod_Khosla",
@@ -2250,7 +2399,8 @@
         "origin": 40255,
         "destination": 31927,
         "destinationSteady": 31927
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Emma_Thomas",
@@ -2265,7 +2415,8 @@
         "origin": 45464,
         "destination": 17692,
         "destinationSteady": 17692
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Operation_Safed_Sagar",
@@ -2280,7 +2431,8 @@
         "origin": 16359,
         "destination": 35259,
         "destinationSteady": 35259
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Bill_Oddie",
@@ -2295,7 +2447,8 @@
         "origin": 10751,
         "destination": 30439,
         "destinationSteady": 30439
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Naomi_Osaka",
@@ -2310,7 +2463,8 @@
         "origin": 44743,
         "destination": 14640,
         "destinationSteady": 14640
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Achraf_Hakimi",
@@ -2325,7 +2479,8 @@
         "origin": 48030,
         "destination": 34746,
         "destinationSteady": 24554
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Gatta_Kusthi_2",
@@ -2340,7 +2495,8 @@
         "origin": 41397,
         "destination": 39001,
         "destinationSteady": 39001
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Ashley_McBryde",
@@ -2355,7 +2511,8 @@
         "origin": 30467,
         "destination": 39098,
         "destinationSteady": 39098
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Jacobian_conjecture",
@@ -2370,7 +2527,8 @@
         "origin": 9970,
         "destination": 22399,
         "destinationSteady": 22399
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Youri_Tielemans",
@@ -2385,7 +2543,8 @@
         "origin": 33738,
         "destination": 10874,
         "destinationSteady": 10874
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Ballers",
@@ -2400,7 +2559,8 @@
         "origin": 16585,
         "destination": 9615,
         "destinationSteady": 7987
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Kubrick_stare",
@@ -2415,7 +2575,8 @@
         "origin": 5087,
         "destination": 10859,
         "destinationSteady": 10859
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Fraud",
@@ -2430,7 +2591,8 @@
         "origin": 20697,
         "destination": 33406,
         "destinationSteady": 29083
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Jacobian_conjecture",
@@ -2445,7 +2607,8 @@
         "origin": 9970,
         "destination": 26202,
         "destinationSteady": 25502
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Umbro",
@@ -2460,7 +2623,8 @@
         "origin": 8213,
         "destination": 37644,
         "destinationSteady": 37644
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Computer-generated_imagery",
@@ -2475,7 +2639,8 @@
         "origin": 14131,
         "destination": 6792,
         "destinationSteady": 4529
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Bronze",
@@ -2490,7 +2655,8 @@
         "origin": 25170,
         "destination": 48330,
         "destinationSteady": 39627
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Soapstone",
@@ -2505,7 +2671,8 @@
         "origin": 14409,
         "destination": 11158,
         "destinationSteady": 11158
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Watford",
@@ -2520,7 +2687,8 @@
         "origin": 13751,
         "destination": 20954,
         "destinationSteady": 20954
-      }
+      },
+      "destinationIsPerson": true
     },
     {
       "origin": "Forbes",
@@ -2535,7 +2703,8 @@
         "origin": 30752,
         "destination": 6224,
         "destinationSteady": 5600
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Role-playing_game",
@@ -2550,7 +2719,8 @@
         "origin": 11573,
         "destination": 13961,
         "destinationSteady": 13168
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Xbox_360",
@@ -2565,7 +2735,8 @@
         "origin": 43431,
         "destination": 10370,
         "destinationSteady": 9640
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Guildford",
@@ -2580,7 +2751,8 @@
         "origin": 13022,
         "destination": 19292,
         "destinationSteady": 18080
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Programmer",
@@ -2595,7 +2767,8 @@
         "origin": 22567,
         "destination": 16708,
         "destinationSteady": 16708
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Software_license",
@@ -2610,7 +2783,8 @@
         "origin": 7450,
         "destination": 11544,
         "destinationSteady": 9934
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "White-label_product",
@@ -2625,7 +2799,8 @@
         "origin": 6141,
         "destination": 5802,
         "destinationSteady": 5802
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Dutch_language",
@@ -2640,7 +2815,8 @@
         "origin": 44118,
         "destination": 5160,
         "destinationSteady": 5160
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Hearing_loss",
@@ -2655,7 +2831,8 @@
         "origin": 4783,
         "destination": 3429,
         "destinationSteady": 3338
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Revolution_of_1934",
@@ -2670,7 +2847,8 @@
         "origin": 1689,
         "destination": 4746,
         "destinationSteady": 4746
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Negligence",
@@ -2685,7 +2863,8 @@
         "origin": 3612,
         "destination": 3841,
         "destinationSteady": 3841
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Oral_history",
@@ -2700,7 +2879,8 @@
         "origin": 2520,
         "destination": 1025,
         "destinationSteady": 1025
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Word_of_mouth",
@@ -2715,7 +2895,8 @@
         "origin": 3917,
         "destination": 4252,
         "destinationSteady": 3718
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Slopaganda",
@@ -2730,7 +2911,8 @@
         "origin": 4442,
         "destination": 4408,
         "destinationSteady": 3815
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Pingyao",
@@ -2745,7 +2927,8 @@
         "origin": 3463,
         "destination": 1159,
         "destinationSteady": 890
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Baroque_sculpture",
@@ -2760,7 +2943,8 @@
         "origin": 1277,
         "destination": 1871,
         "destinationSteady": 1503
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Argentines",
@@ -2775,7 +2959,8 @@
         "origin": 4719,
         "destination": 4057,
         "destinationSteady": 4057
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Xanga",
@@ -2790,7 +2975,8 @@
         "origin": 1639,
         "destination": 4464,
         "destinationSteady": 4166
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Misskey",
@@ -2805,7 +2991,8 @@
         "origin": 1217,
         "destination": 1462,
         "destinationSteady": 1462
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "All-rounder",
@@ -2820,7 +3007,8 @@
         "origin": 3166,
         "destination": 2323,
         "destinationSteady": 2323
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Sherdog",
@@ -2835,7 +3023,8 @@
         "origin": 1681,
         "destination": 1690,
         "destinationSteady": 1690
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Dance_notation",
@@ -2850,7 +3039,8 @@
         "origin": 1122,
         "destination": 1871,
         "destinationSteady": 1591
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Demonoid",
@@ -2865,7 +3055,8 @@
         "origin": 2915,
         "destination": 3676,
         "destinationSteady": 3336
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Swisscows",
@@ -2880,7 +3071,8 @@
         "origin": 1413,
         "destination": 3760,
         "destinationSteady": 2871
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Vigil",
@@ -2895,7 +3087,8 @@
         "origin": 3628,
         "destination": 4769,
         "destinationSteady": 4375
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Dazed",
@@ -2910,7 +3103,8 @@
         "origin": 2466,
         "destination": 3297,
         "destinationSteady": 3297
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Appropriate_technology",
@@ -2925,7 +3119,8 @@
         "origin": 1424,
         "destination": 1874,
         "destinationSteady": 1688
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Green_anarchism",
@@ -2940,7 +3135,8 @@
         "origin": 3522,
         "destination": 1292,
         "destinationSteady": 1292
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Nuclear_power_debate",
@@ -2955,7 +3151,8 @@
         "origin": 1094,
         "destination": 2087,
         "destinationSteady": 1158
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Braj",
@@ -2970,7 +3167,8 @@
         "origin": 4566,
         "destination": 4161,
         "destinationSteady": 3080
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Songland",
@@ -2985,7 +3183,8 @@
         "origin": 1253,
         "destination": 2947,
         "destinationSteady": 2947
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Sudetes",
@@ -3000,7 +3199,8 @@
         "origin": 2949,
         "destination": 2453,
         "destinationSteady": 1429
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Climate_change_mitigation",
@@ -3015,7 +3215,8 @@
         "origin": 3666,
         "destination": 3692,
         "destinationSteady": 3657
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Securities_fraud",
@@ -3030,7 +3231,8 @@
         "origin": 4367,
         "destination": 1872,
         "destinationSteady": 1872
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Coram_nobis",
@@ -3045,7 +3247,8 @@
         "origin": 1153,
         "destination": 1379,
         "destinationSteady": 1355
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Metric_time",
@@ -3060,7 +3263,8 @@
         "origin": 2283,
         "destination": 4784,
         "destinationSteady": 4595
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Present",
@@ -3075,7 +3279,8 @@
         "origin": 3407,
         "destination": 4366,
         "destinationSteady": 4173
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Real-time_clock",
@@ -3090,7 +3295,8 @@
         "origin": 2074,
         "destination": 3013,
         "destinationSteady": 2936
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Story_arc",
@@ -3105,7 +3311,8 @@
         "origin": 3977,
         "destination": 1944,
         "destinationSteady": 1870
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Tuplet",
@@ -3120,7 +3327,8 @@
         "origin": 2642,
         "destination": 3437,
         "destinationSteady": 3437
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Femininomenon",
@@ -3135,7 +3343,8 @@
         "origin": 1507,
         "destination": 3946,
         "destinationSteady": 3412
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Wage_labour",
@@ -3150,7 +3359,8 @@
         "origin": 1980,
         "destination": 1155,
         "destinationSteady": 933
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "War_communism",
@@ -3165,7 +3375,8 @@
         "origin": 4034,
         "destination": 4092,
         "destinationSteady": 3932
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Gay_liberation",
@@ -3180,7 +3391,8 @@
         "origin": 2451,
         "destination": 2114,
         "destinationSteady": 1702
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Orange_flower_water",
@@ -3195,7 +3407,8 @@
         "origin": 1723,
         "destination": 4126,
         "destinationSteady": 4126
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Fertility",
@@ -3210,7 +3423,8 @@
         "origin": 3990,
         "destination": 2011,
         "destinationSteady": 2011
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Hansonism",
@@ -3225,7 +3439,8 @@
         "origin": 4259,
         "destination": 1687,
         "destinationSteady": 1491
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Seine_fishing",
@@ -3240,7 +3455,8 @@
         "origin": 3623,
         "destination": 4058,
         "destinationSteady": 3999
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Christian_music",
@@ -3255,7 +3471,8 @@
         "origin": 3240,
         "destination": 4159,
         "destinationSteady": 4159
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Diss_track",
@@ -3270,7 +3487,8 @@
         "origin": 3450,
         "destination": 3004,
         "destinationSteady": 3004
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Kaatteri",
@@ -3285,7 +3503,8 @@
         "origin": 4125,
         "destination": 1742,
         "destinationSteady": 1742
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Udanpirappe",
@@ -3300,7 +3519,8 @@
         "origin": 3925,
         "destination": 1530,
         "destinationSteady": 1138
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Hard_currency",
@@ -3315,7 +3535,8 @@
         "origin": 1884,
         "destination": 1898,
         "destinationSteady": 1898
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Denialism",
@@ -3330,7 +3551,8 @@
         "origin": 3278,
         "destination": 1204,
         "destinationSteady": 1204
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Talent_agent",
@@ -3345,7 +3567,8 @@
         "origin": 2636,
         "destination": 1111,
         "destinationSteady": 1111
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Glee_season_2",
@@ -3360,7 +3583,8 @@
         "origin": 3429,
         "destination": 3347,
         "destinationSteady": 3347
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Glee_season_5",
@@ -3375,7 +3599,8 @@
         "origin": 3301,
         "destination": 1212,
         "destinationSteady": 1212
-      }
+      },
+      "destinationIsPerson": false
     },
     {
       "origin": "Eye_disease",
@@ -3390,7 +3615,8 @@
         "origin": 1393,
         "destination": 2416,
         "destinationSteady": 2229
-      }
+      },
+      "destinationIsPerson": false
     }
   ],
   "triples": [
