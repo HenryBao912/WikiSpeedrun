@@ -1755,6 +1755,10 @@ const DAILY_MIN_STEADY_VIEWS = 200000;
 const DAILY_PERSON_MIN_STEADY_VIEWS = 500000;
 const DAILY_PERSON_MIN_MONTH_VIEWS = 1000000;
 const DAILY_PEOPLE_MAX_PER_WEEK = 3;
+// The person rules apply from this date. Earlier dailies replay as they were
+// picked, so the deploy did not change the day it went out on (its board
+// already held results for that day's puzzle).
+const DAILY_PEOPLE_RULES_FROM = '2026-12-08';
 
 function pickDailyPairForDate(date, recent) {
   const ymd = utcDateStr(date);
@@ -1779,11 +1783,12 @@ function pickDailyPairForDate(date, recent) {
   const popular = (p) => p.views?.destinationSteady != null ? p.views.destinationSteady >= DAILY_MIN_STEADY_VIEWS
     : p.views?.destination != null ? p.views.destination >= 250000
     : p.viewRange?.[0] >= 100000;
+  const personRules = ymd >= DAILY_PEOPLE_RULES_FROM;
   const famousPerson = (p) => (p.views?.destinationSteady ?? 0) >= DAILY_PERSON_MIN_STEADY_VIEWS
     || (p.views?.destination ?? 0) >= DAILY_PERSON_MIN_MONTH_VIEWS;
   const curated = fullPool.filter(p =>
     popular(p) &&
-    (!p.destinationIsPerson || famousPerson(p)) &&
+    (!personRules || !p.destinationIsPerson || famousPerson(p)) &&
     p.dist >= 2 &&
     wordCount(p.destination) <= 2 &&
     !isBadDest(p.destination) && // permanent + runtime blacklist
@@ -1794,7 +1799,9 @@ function pickDailyPairForDate(date, recent) {
   if (recent) {
     // Past dailies are judged by the current pool: a destination is a person
     // if any pair in the pool says so.
-    const people = new Set(fullPool.filter(p => p.destinationIsPerson).map(p => p.destination));
+    // Before DAILY_PEOPLE_RULES_FROM nobody counts as a person, which gives
+    // the old rules exactly.
+    const people = new Set(personRules ? fullPool.filter(p => p.destinationIsPerson).map(p => p.destination) : []);
     const isPerson = (title) => people.has(title);
     // People cap: no person the day after a person, and at most
     // DAILY_PEOPLE_MAX_PER_WEEK in any 7 days (today and the 6 before).
