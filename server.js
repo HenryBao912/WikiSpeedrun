@@ -1744,6 +1744,21 @@ const DAILY_NO_REPEAT_DAYS = 60;
 // (Julia_Stiles, Theranos, Nathan_Fielder), 4 steady ones in (Shakira,
 // Spain). Kim_Kardashian (214K) and Dolly_Parton (232K) sit just above it.
 const DAILY_MIN_STEADY_VIEWS = 200000;
+// People are held to a higher bar and capped. Two-word titles favour names,
+// so on the Oct 23 2026 pool 46 of the 68 daily-eligible pairs ended on a
+// person and about two dailies in three were people. A person destination
+// must be really famous (steady views) or really popular in the pool's month
+// (that month's views), and the daily never gives a person two days running
+// or more than DAILY_PEOPLE_MAX_PER_WEEK in any 7 days. Which destinations
+// are people comes from the pool (destinationIsPerson, scripts/tagPeople.js);
+// a pool without the flag has no person rules.
+const DAILY_PERSON_MIN_STEADY_VIEWS = 500000;
+const DAILY_PERSON_MIN_MONTH_VIEWS = 1000000;
+const DAILY_PEOPLE_MAX_PER_WEEK = 3;
+// The person rules apply from this date. Earlier dailies replay as they were
+// picked, so the deploy did not change the day it went out on (its board
+// already held results for that day's puzzle).
+const DAILY_PEOPLE_RULES_FROM = '2026-12-08';
 
 function pickDailyPairForDate(date, recent) {
   const ymd = utcDateStr(date);
@@ -1757,6 +1772,8 @@ function pickDailyPairForDate(date, recent) {
   //     693K and was daily #168, though her usual month is 80-130K. Pools
   //     without the steady number fall back to that one window (>= 250K),
   //     and older ones still to the bucket label (easy).
+  //   - A person destination also needs DAILY_PERSON_MIN_STEADY_VIEWS steady
+  //     or DAILY_PERSON_MIN_MONTH_VIEWS in the pool's month (see above).
   //   - Distance: >=2 hops (no trivial 1-hop puzzles)
   //   - Destination word count: <=2 words (snappy + shareable; excludes
   //     titles like "UEFA Champions League" or "2026 in film")
@@ -1766,29 +1783,58 @@ function pickDailyPairForDate(date, recent) {
   const popular = (p) => p.views?.destinationSteady != null ? p.views.destinationSteady >= DAILY_MIN_STEADY_VIEWS
     : p.views?.destination != null ? p.views.destination >= 250000
     : p.viewRange?.[0] >= 100000;
+  const personRules = ymd >= DAILY_PEOPLE_RULES_FROM;
+  const famousPerson = (p) => (p.views?.destinationSteady ?? 0) >= DAILY_PERSON_MIN_STEADY_VIEWS
+    || (p.views?.destination ?? 0) >= DAILY_PERSON_MIN_MONTH_VIEWS;
   const curated = fullPool.filter(p =>
     popular(p) &&
+    (!personRules || !p.destinationIsPerson || famousPerson(p)) &&
     p.dist >= 2 &&
     wordCount(p.destination) <= 2 &&
     !isBadDest(p.destination) && // permanent + runtime blacklist
     !HARDCODED_DAILY_BLACKLIST.has(p.origin)
   );
   let pool = curated.length > 0 ? curated : fullPool;
+  const eligible = pool;
   if (recent) {
-    // The window is capped by the number of distinct destinations, not pairs:
-    // with 56 destinations and a 60-day window the strict step runs dry on
-    // day 57 and the ladder's "origin unique" step then serves whichever
-    // few pairs are left, so one destination came up six times in 120 days.
-    // Capped at destinations-1, every destination comes round about once per
-    // cycle, which is the most variety the pool allows.
-    const destinations = new Set(pool.map(p => p.destination)).size;
-    const window = Math.max(0, Math.min(DAILY_NO_REPEAT_DAYS, destinations - 1));
-    const usedOrigins = new Set();
-    const usedDestinations = new Set();
-    for (const e of recent.slice(-window)) {
-      usedOrigins.add(e.origin);
-      usedDestinations.add(e.destination);
+    // Past dailies are judged by the current pool: a destination is a person
+    // if any pair in the pool says so.
+    // Before DAILY_PEOPLE_RULES_FROM nobody counts as a person, which gives
+    // the old rules exactly.
+    const people = new Set(personRules ? fullPool.filter(p => p.destinationIsPerson).map(p => p.destination) : []);
+    const isPerson = (title) => people.has(title);
+    // People cap: no person the day after a person, and at most
+    // DAILY_PEOPLE_MAX_PER_WEEK in any 7 days (today and the 6 before).
+    const lastSix = recent.slice(-6);
+    const peopleThisWeek = lastSix.filter(e => isPerson(e.destination)).length;
+    const lastWasPerson = recent.length > 0 && isPerson(recent[recent.length - 1].destination);
+    if (lastWasPerson || peopleThisWeek >= DAILY_PEOPLE_MAX_PER_WEEK) {
+      const noPeople = pool.filter(p => !isPerson(p.destination));
+      if (noPeople.length > 0) pool = noPeople;
     }
+    // No-repeat window. Destinations: a destination is not reused until the
+    // other destinations of its kind (person or not) have had their turn, up
+    // to DAILY_NO_REPEAT_DAYS dailies of that kind. Counting per kind keeps
+    // the cap from running the smaller kind dry: with 14 non-person
+    // destinations and 4+ non-person days a week, a window counted in days
+    // over all destinations would block every one of them.
+    // Origins: the window is capped by the number of distinct destinations,
+    // not pairs: with 56 destinations and a 60-day window the strict step
+    // ran dry on day 57 and the ladder's "origin unique" step then served
+    // whichever few pairs were left, so one destination came up six times in
+    // 120 days.
+    const kinds = [true, false];
+    const usedDestinations = new Set();
+    for (const kind of kinds) {
+      const count = new Set(eligible.filter(p => isPerson(p.destination) === kind).map(p => p.destination)).size;
+      const window = Math.max(0, Math.min(DAILY_NO_REPEAT_DAYS, count - 1));
+      if (window === 0) continue;
+      const ofKind = recent.filter(e => isPerson(e.destination) === kind);
+      for (const e of ofKind.slice(-window)) usedDestinations.add(e.destination);
+    }
+    const destinations = new Set(eligible.map(p => p.destination)).size;
+    const originWindow = Math.max(0, Math.min(DAILY_NO_REPEAT_DAYS, destinations - 1));
+    const usedOrigins = new Set(originWindow > 0 ? recent.slice(-originWindow).map(e => e.origin) : []);
     const candidates = [
       pool.filter(p => !usedOrigins.has(p.origin) && !usedDestinations.has(p.destination)),
       pool.filter(p => !usedDestinations.has(p.destination)),
