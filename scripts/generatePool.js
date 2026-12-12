@@ -27,6 +27,7 @@ const {
   isBadTitle,
   resolveRedirect,
   getPageLinks,
+  sampleWikiTitles,
   cacheDestination,
   computeDistance,
   normalizeArticle,
@@ -39,7 +40,11 @@ const {
 const args = process.argv.slice(2);
 const FAST = args.includes('--fast');
 const LANG = 'en';
-const UA = 'WikiSpeedrun/1.0 (https://wikispeedrun.io; mailto:hello@wikispeedrun.io)';
+// Contact email from the environment, like server.js's WIKI_USER_AGENT.
+// Plain ASCII address only (it goes into an HTTP header).
+const WIKI_CONTACT_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test((process.env.WIKI_CONTACT_EMAIL || '').trim())
+  ? process.env.WIKI_CONTACT_EMAIL.trim() : '';
+const UA = `WikiSpeedrun/1.0 (https://wikispeedrun.io${WIKI_CONTACT_EMAIL ? `; mailto:${WIKI_CONTACT_EMAIL}` : ''})`;
 
 // Difficulty buckets — tuned to the client's slider. Each bucket picks pairs
 // where both articles have pageviews-per-month in the given range.
@@ -368,8 +373,9 @@ async function sampleTitles(bucket, lang) {
   if (!hubCache) hubCache = shuffle((await getTopViewedArticles(lang)).map(a => a.title));
   const hub = hubCache[Math.floor(Math.random() * hubCache.length)];
   if (!hub) return [];
-  const links = [...await getPageLinks(hub, lang)].map(t => t.replace(/ /g, '_'));
-  return shuffle(links).slice(0, 40);
+  // Real titles, not the set's keys: the keys are lower case, and a title like
+  // "nazi_germany" names a redirect stub or nothing (see addWikiTitle).
+  return sampleWikiTitles(await getPageLinks(hub, lang), 40);
 }
 
 async function refill(bucket, lang) {

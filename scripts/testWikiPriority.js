@@ -298,7 +298,7 @@ async function scenarioPick() {
   return {
     ms: tDone - t0,
     lowsFirst: startsOf(/^links:S1d low /).filter(x => x.t <= tDone).length,
-    fan: startsOf(/^links:s1d mid /),
+    fan: startsOf(/^links:S1d mid /),
     delivered: !!(target && target.target),
   };
 }
@@ -352,7 +352,7 @@ async function scenarioSpans() {
   ok('navigate: move check + win check ran high (redirect + links of from, redirect of target)',
     allHigh(/^redirect:S3a from$/) && allHigh(/^links:S3a from$/) && allHigh(/^redirect:S3a target$/));
   ok('navigate: the distance it fires off ran low (links of target + live-verification fan-out)',
-    allLow(/^links:S3a target$/) && allLow(/^links:s3a mid /));
+    allLow(/^links:S3a target$/) && allLow(/^links:S3a mid /));
 
   // 3b. navigate (marathon, a target set): the move check and the hit lookup
   // (handleMarathonNavigate's resolveRedirect) are awaited (high); the
@@ -387,7 +387,7 @@ async function scenarioSpans() {
   ok('tri navigate: move check + win check ran high (redirect + links of from, redirect of next)',
     allHigh(/^redirect:S3c from$/) && allHigh(/^links:S3c from$/) && allHigh(/^redirect:S3c next$/));
   ok('tri navigate: the distances it fires off ran low (links of next + live-verification fan-out)',
-    allLow(/^links:S3c next$/) && allLow(/^links:s3c mid /));
+    allLow(/^links:S3c next$/) && allLow(/^links:S3c mid /));
 
   // 3d. mk_request_next: the pick is awaited (high), and so is the live
   // verification inside it while the pick's budget lasts (2 fetches here).
@@ -397,7 +397,7 @@ async function scenarioSpans() {
   const target = d.msgs.find(m => m.type === 'marathon_next_target');
   ok(`pick delivered a target (${target && target.target && target.target.title})`, !!(target && target.target));
   ok('pick: links of the current article ran high', allHigh(/^links:S3d start$/));
-  ok('pick: its live verification ran high, inside the pick\'s budget', allHigh(/^links:s3d mid /));
+  ok('pick: its live verification ran high, inside the pick\'s budget', allHigh(/^links:S3d mid /));
 
   // 3e. mk_skip: records the skip, then the same pick (high).
   fake.links.set('S3e start', [['S3e mid']]);
@@ -412,15 +412,19 @@ async function scenarioSpans() {
   // 3f. A pick whose live verification outruns its budget: 22 outlinks and
   // two candidates no hop set settles. The first candidate's 20 fetches use
   // up the budget (high); the second fetches the other 2 as background.
+  // Which 20 is random (computeDistance samples the outlinks), so the check
+  // counts them, and each title is fetched once.
   const mids = Array.from({ length: 22 }, (_, i) => `S3f mid ${i}`);
   fake.links.set('S3f start', [mids]);
   seatMarathon('s3f-player', 'S3F00', 'S3f start',
     [['S3f cand 1', ['S3f nowhere']], ['S3f cand 2', ['S3f nowhere']]]);
   await s.handleAction('s3f-player', { type: 'mk_request_next' });
-  const fan = new Map(startsOf(/^links:s3f mid /).map(x => [x.key, x.high]));
-  const fanHigh = list => list.map(t => fan.get(`links:${t.toLowerCase()}`));
-  ok(`pick past its budget: first 20 live-verification fetches ran high, last 2 low (${[...fan.values()].filter(Boolean).length}/${fan.size} high)`,
-    fan.size === 22 && fanHigh(mids.slice(0, 20)).every(h => h === true) && fanHigh(mids.slice(20)).every(h => h === false));
+  const fanStarts = startsOf(/^links:S3f mid /);
+  const fan = new Map(fanStarts.map(x => [x.key, x.high]));
+  const fanHighCount = [...fan.values()].filter(Boolean).length;
+  ok(`pick past its budget: 20 live-verification fetches ran high, the other 2 low (${fanHighCount}/${fan.size} high)`,
+    fan.size === 22 && fanStarts.length === 22 && fanHighCount === 20 &&
+    fanStarts.slice(0, 20).every(x => x.high) && fanStarts.slice(20).every(x => !x.high));
 
   // 3g. start_single with a manual pair: game_start waits on the redirect
   // resolution and the backlink guardrail (high); cacheDestination and the
@@ -436,7 +440,7 @@ async function scenarioSpans() {
     allHigh(/^redirect:S3g (origin|dest)$/) && allHigh(/^backlinks:S3g dest\/15$/));
   ok('start: cacheDestination (aliases, hop1, hop2) + origin distance ran low',
     allLow(/^aliases:S3g dest$/) && allLow(/^backlinks:S3g dest\/500$/) &&
-    allLow(/^backlinks:s3g dest bl \d\/200$/) && allLow(/^links:S3g origin$/));
+    allLow(/^backlinks:S3g dest bl \d\/200$/) && allLow(/^links:S3g origin$/));
 
   // 3h. start_daily: the same awaited checks for today's pair (high). The
   // daily warm it fires first (destination backlinks + origin links, which

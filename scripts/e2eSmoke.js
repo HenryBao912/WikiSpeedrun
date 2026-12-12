@@ -180,11 +180,13 @@ const fail = m => { console.log(`  ✗ ${m}`); process.exitCode = 1; };
     pass(`player_progress received for ${progress.currentArticle}, steps=${progress.steps}`);
   }
 
-  console.log('\n[5b] Anti-cheat: an illegal navigate (not a link of the current page) must be rejected...');
-  const cheat = await action(playerId, csrf, { type: 'navigate', article: 'Zxqvwb_Not_A_Real_Linked_Article_98765' });
-  if (cheat.body.ok) fail(`illegal navigate was accepted (anti-cheat broken): ${JSON.stringify(cheat.body)}`);
-  else if (cheat.body.error !== 'illegal_move') fail(`illegal navigate rejected but wrong reason: ${JSON.stringify(cheat.body)}`);
-  else pass(`illegal navigate blocked with error=illegal_move`);
+  console.log('\n[5b] Solo free play skips the move check (by design: no leaderboard, nobody to cheat)...');
+  // server.js `needsMoveCheck`: solo non-daily rooms accept any article, which
+  // saves the player the wait and Wikipedia the requests. Step [8b] checks
+  // that a multiplayer room still rejects an illegal move.
+  const solo = await action(playerId, csrf, { type: 'navigate', article: 'Zxqvwb_Not_A_Real_Linked_Article_98765' });
+  if (!solo.body.ok) fail(`solo navigate rejected: ${JSON.stringify(solo.body)}`);
+  else pass('solo navigate accepted without a move check');
 
   console.log('\n[6] Give up (single player → immediate game_over)...');
   const r2 = await action(playerId, csrf, { type: 'give_up_vote' });
@@ -212,6 +214,48 @@ const fail = m => { console.log(`  ✗ ${m}`); process.exitCode = 1; };
   const r4 = await action(playerId, csrf, { type: 'navigate', article: 'Mars' });
   if (r4.body.ok) fail(`navigate after game_over should be rejected, got ok:true`);
   else pass(`post-game navigate correctly rejected (ok:${r4.body.ok})`);
+
+  console.log('\n[8b] Multiplayer anti-cheat: a real link is accepted, an illegal navigate rejected...');
+  // Two fresh clients: a room needs 2 players to start, and multiplayer rooms
+  // verify every move against the current page's links. The server lets a
+  // move through when its check passes LEGAL_CHECK_DEADLINE_MS (3 s), so a
+  // slow Wikipedia can make one try accept the illegal move. Each try uses a
+  // new room; a broken anti-cheat accepts it every time, so 3 accepts fail.
+  // The legal move goes first: an accepted illegal move would leave the
+  // player on a fake article, where every later move is illegal.
+  let cheatBlocked = false;
+  for (let attempt = 1; attempt <= 3 && !cheatBlocked; attempt++) {
+    const host = await sseStream();
+    const guest = await sseStream();
+    try {
+      const hHello = await host.waitFor(m => m.type === 'connected', 3000);
+      const gHello = await guest.waitFor(m => m.type === 'connected', 3000);
+      const created = await action(hHello.playerId, hHello.csrfToken, { type: 'create_room', name: 'SmokeHost', lang: 'en' });
+      const joined = created.body.ok && await action(gHello.playerId, gHello.csrfToken, { type: 'join_room', code: created.body.code, name: 'SmokeGuest' });
+      const started = joined && joined.body.ok && await action(hHello.playerId, hHello.csrfToken, { type: 'start_game' });
+      if (!started || !started.body.ok) {
+        fail(`multiplayer room did not start: ${JSON.stringify({ created: created.body, joined: joined && joined.body, started: started && started.body })}`);
+        break;
+      }
+      const mpStart = await host.waitFor(m => m.type === 'game_start', 15000);
+      pass(`try ${attempt}: multiplayer room ${created.body.code} started: ${mpStart.origin} → ${mpStart.destination}`);
+      const mpLinks = (await wikiLinks(mpStart.origin, 'en')).filter(t => !t.includes(':'));
+      if (mpLinks.length) {
+        const next = mpLinks[Math.floor(mpLinks.length / 2)].replace(/ /g, '_');
+        const legal = await action(hHello.playerId, hHello.csrfToken, { type: 'navigate', article: next });
+        if (!legal.body.ok) { fail(`legal multiplayer navigate(${next}) rejected: ${JSON.stringify(legal.body)}`); break; }
+        pass(`legal multiplayer navigate accepted (${mpStart.origin} → ${next})`);
+      }
+      const cheat = await action(hHello.playerId, hHello.csrfToken, { type: 'navigate', article: 'Zxqvwb_Not_A_Real_Linked_Article_98765' });
+      if (!cheat.body.ok && cheat.body.error === 'illegal_move') { pass('illegal navigate blocked with error=illegal_move'); cheatBlocked = true; }
+      else if (!cheat.body.ok) { fail(`illegal navigate rejected but wrong reason: ${JSON.stringify(cheat.body)}`); break; }
+      else if (attempt < 3) console.log(`  … try ${attempt}: illegal navigate accepted (check passed the 3 s deadline?); new room`);
+      else fail(`illegal navigate was accepted in 3 rooms (anti-cheat broken): ${JSON.stringify(cheat.body)}`);
+    } finally {
+      host.close();
+      guest.close();
+    }
+  }
 
   console.log('\n[9] Close SSE cleanly...');
   sse.close();
