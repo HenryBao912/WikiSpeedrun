@@ -45,6 +45,10 @@ jobs:
         run: npm run generate-pool
         env:
           POOL_SUMMARY_FILE: ${{ runner.temp }}/pool-summary.md
+          # Contact email for the Wikipedia User-Agent: Settings → Secrets and
+          # variables → Actions → Variables. Unset, the User-Agent keeps the
+          # site URL as its contact.
+          WIKI_CONTACT_EMAIL: ${{ vars.WIKI_CONTACT_EMAIL }}
 
       - name: Open a PR if anything changed
         env:

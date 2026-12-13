@@ -687,8 +687,15 @@ const DEFAULT_LANG = 'en';
 // User-Agent_policy): include a contact URL or email so they can reach us
 // before applying stricter rate limits to anonymous traffic. Hoisted here
 // so all wiki-touching helpers (pageviews, top-articles, query API) share
-// the same identifier.
-const WIKI_USER_AGENT = 'WikiSpeedrun/1.0 (https://wikispeedrun.io; mailto:hello@wikispeedrun.io)';
+// the same identifier. The contact email comes from WIKI_CONTACT_EMAIL (set
+// on Railway and as a GitHub Actions variable), not from this file; without
+// it the URL alone is the contact, which the policy also accepts.
+// Only a plain ASCII address is used: the value goes into an HTTP header, and
+// one character Node refuses there (non-ASCII, a control character) would
+// make every Wikipedia request throw.
+const WIKI_CONTACT_EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test((process.env.WIKI_CONTACT_EMAIL || '').trim())
+  ? process.env.WIKI_CONTACT_EMAIL.trim() : '';
+const WIKI_USER_AGENT = `WikiSpeedrun/1.0 (https://wikispeedrun.io${WIKI_CONTACT_EMAIL ? `; mailto:${WIKI_CONTACT_EMAIL}` : ''})`;
 // Hard ceiling for any single outbound Wikipedia/Wikimedia request. Node's
 // https.get has no default timeout and 'error' does NOT fire on a socket that
 // connects then stalls, so without this a stalled upstream would hang the
@@ -1382,8 +1389,8 @@ function warmDailyLinkCaches(daily) {
   dailyWarmInFlight.add(daily.date);
   // Only the destination's direct backlinks are needed — not the full
   // cacheDestination pipeline, whose 30 random hop2 fetches were discarded here.
-  // Same 2000 limit as cacheDestination: backlinkCache keys ignore the limit, so
-  // a smaller fetch would be cached and truncate the game's own hop1 set.
+  // Same 2000 limit as cacheDestination, so the game's own hop1 build reuses
+  // this fetch (a smaller one would be fetched again; see backlinksCover).
   // We snapshot the sets into plain arrays for deterministic indexing in
   // fake-path generation.
   const hop1 = dailyHop1Cache.has(daily.date) ? null
@@ -2054,11 +2061,75 @@ function cacheKey(lang, title) {
   return `${lang || DEFAULT_LANG}:${normalizeArticle(title)}`;
 }
 
+// Link sets hold normalizeArticle() keys, which are lower case, but Wikipedia
+// titles are case-sensitive after the first character. Code that fetched a
+// set member used to send the key back as a title and got a different page:
+// `united_states` is a redirect stub with 3 links, and `nazi_germany` has 0
+// backlinks. The answer was cached under the real page's key. Dec 2026 prod
+// logs: 121 of 2,382 destination builds (5%) got a broken hop1
+// (Albert_Einstein: 0 backlinks), and 98% of legal_move_cache_repair events
+// came from titles with a capital after the first letter.
+// Each set built from a Wikipedia answer now keeps the real spelling of every
+// title its key can't rebuild (a capital after the first letter, a first
+// letter that doesn't upper-case simply), as ONE '\n'-joined string. Real
+// pages: 21-85% of titles (avg ~43%). Measured on a synthetic full cache
+// (5,000 sets of 800 JSON-parsed titles, ~290 MB): a Map of every real title
+// added ~470 MB, a 64-title sample ~70 MB (and it ran out: once its 64 were
+// cached the distance check had nothing left to fetch), the joined string
+// ~50 MB at the real share. Prod ran at ~240 MB for the whole process.
+// The first spelling seen wins when two map to one key ("Cinema Of The
+// United States" is a redirect to "Cinema of the United States"); fetches
+// follow redirects (getPageLinks) or skip them (hop2), so either one works.
+function naiveWikiTitle(norm) {
+  const t = norm.replace(/ /g, '_');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+// Add a title from a Wikipedia answer. `pending` collects the exceptions
+// while a fetch runs; finishWikiTitles joins them once (repeated string
+// concatenation would build a rope node per title).
+function addWikiTitle(set, rawTitle, pending) {
+  const norm = normalizeArticle(rawTitle);
+  if (set.has(norm)) return;
+  set.add(norm);
+  const title = rawTitle.replace(/ /g, '_');
+  if (title !== naiveWikiTitle(norm)) pending.push(title);
+}
+function finishWikiTitles(set, pending) {
+  if (pending.length) set.wikiCase = set.wikiCase ? `${set.wikiCase}\n${pending.join('\n')}` : pending.join('\n');
+}
+// One title added after the fetch (isLegalMove's cache repair).
+function rememberWikiTitle(set, rawTitle) {
+  const pending = [];
+  addWikiTitle(set, rawTitle, pending);
+  finishWikiTitles(set, pending);
+}
+// Up to n real titles of set members that pass `keep(key)`, in random order,
+// drawn from the whole set. A key with no stored spelling is its naive title.
+function sampleWikiTitles(set, n, keep = () => true) {
+  if (!set || !(n > 0)) return [];
+  const real = new Map();
+  if (set.wikiCase) {
+    for (const t of set.wikiCase.split('\n')) {
+      const k = normalizeArticle(t);
+      if (!real.has(k)) real.set(k, t);
+    }
+  }
+  const keys = [...set];
+  const out = [];
+  for (let i = 0; i < keys.length && out.length < n; i++) {
+    const j = i + Math.floor(Math.random() * (keys.length - i));
+    [keys[i], keys[j]] = [keys[j], keys[i]];
+    if (keep(keys[i])) out.push(real.get(keys[i]) || naiveWikiTitle(keys[i]));
+  }
+  return out;
+}
+
 // Resolve Wikipedia redirects to canonical title
 async function resolveRedirect(title, lang = DEFAULT_LANG) {
   const key = cacheKey(lang, title);
   const cached = cacheGet(redirectCache, key);
-  if (cached !== undefined) return cached;
+  if (cached !== undefined) { perfCount('redirectCacheHit'); return cached; }
+  perfCount('redirectCacheMiss');
   return coalesceWiki(`redirect:${key}`, async () => {
     const c2 = cacheGet(redirectCache, key);
     if (c2 !== undefined) return c2;
@@ -2314,10 +2385,25 @@ function releaseWikiSlot() {
   scheduleWikiPump();
 }
 
+// perf_summary counter name for a request, by what it asks Wikipedia for.
+// Before these, the logs showed 64K requests a day and no way to tell which
+// code path sent them. Every attempt counts (retries too), so the kinds add
+// up to wikiRequests.
+function wikiRequestKind(params) {
+  if (params.list === 'backlinks') return 'wikiReqBacklinks';
+  if (params.prop === 'links') return params.pltitles ? 'wikiReqProbe' : 'wikiReqLinks';
+  if (params.prop === 'redirects') return 'wikiReqAliases';
+  if (params.redirects && !params.prop && !params.list) return 'wikiReqRedirect';
+  return 'wikiReqOther';
+}
+
 function wikiAPIOnce(params, lang = DEFAULT_LANG) {
   let sentAt = 0;
   return acquireWikiSlot().then(() => new Promise((resolve, reject) => {
     sentAt = Date.now();
+    perfCount(wikiRequestKind(params));
+    const ctx = wikiPriority.getStore();
+    perfCount(ctx?.high ? 'wikiReqHigh' : ctx?.bulk ? 'wikiReqBulk' : 'wikiReqLow');
     const qs = new URLSearchParams({ ...params, format: 'json', origin: '*' });
     const host = WIKI_HOSTS[lang] || WIKI_HOSTS[DEFAULT_LANG];
     const reqUrl = `https://${host}/w/api.php?${qs}`;
@@ -2425,23 +2511,29 @@ async function wikiAPI(params, lang = DEFAULT_LANG, attempts = 3) {
 async function getPageLinks(title, lang = DEFAULT_LANG) {
   const key = cacheKey(lang, title);
   const cached = cacheGet(linkCache, key);
-  if (cached) return cached;
+  if (cached) { perfCount('linkCacheHit'); return cached; }
+  perfCount('linkCacheMiss');
   return coalesceWiki(`links:${key}`, async () => {
     // Re-check cache inside the coalesced promise — a previous concurrent
     // caller may have populated it before we got the slot.
     const c2 = cacheGet(linkCache, key);
     if (c2) return c2;
     const links = new Set();
+    const pending = [];
     let plcontinue = null;
     let completed = false;
     try {
       do {
-        const params = { action: 'query', titles: title.replace(/ /g, '_'), prop: 'links', pllimit: '500', plnamespace: '0' };
+        // redirects=1: a redirect title answers with its target's links, not
+        // the stub's single link. Link sets can hold redirect spellings
+        // ("Cinema Of The United States"), and the answer is cached under
+        // the spelling's key, which for a case variant is the real page's.
+        const params = { action: 'query', titles: title.replace(/ /g, '_'), redirects: '1', prop: 'links', pllimit: '500', plnamespace: '0' };
         if (plcontinue) params.plcontinue = plcontinue;
         const data = await wikiAPI(params, lang);
         const pages = data.query?.pages || {};
         for (const page of Object.values(pages)) {
-          if (page.links) page.links.forEach(l => links.add(normalizeArticle(l.title)));
+          if (page.links) page.links.forEach(l => addWikiTitle(links, l.title, pending));
         }
         plcontinue = data.continue?.plcontinue;
       } while (plcontinue);
@@ -2449,6 +2541,7 @@ async function getPageLinks(title, lang = DEFAULT_LANG) {
     } catch (e) {
       console.error('Error fetching links for', title, e.message);
     }
+    finishWikiTitles(links, pending);
     // Only cache a complete set. A partial set (from mid-pagination error) would
     // silently hide a direct link to destination from distance checks forever.
     if (completed) cacheSet(linkCache, key, links);
@@ -2456,16 +2549,28 @@ async function getPageLinks(title, lang = DEFAULT_LANG) {
   });
 }
 
+// A cached backlink set answers a call with `limit` when it holds every
+// backlink, or when it was fetched with at least that limit. The cache key
+// has no limit in it, and the cache used to answer any call: a 200-limit
+// fetch (a hop2 sample, the pool generator's sparse check) then stood in for
+// a later 2000-limit hop1. Dec 2026 prod: 33 destination builds got exactly
+// 200 backlinks (Spain, Physics, Artificial_intelligence).
+function backlinksCover(set, limit) {
+  return !!set && (!set.truncated || set.fetchLimit >= limit);
+}
+
 async function getBacklinks(title, limit = 500, lang = DEFAULT_LANG) {
   const key = cacheKey(lang, title);
   const cached = cacheGet(backlinkCache, key);
-  if (cached) return cached;
+  if (backlinksCover(cached, limit)) { perfCount('backlinkCacheHit'); return cached; }
+  perfCount(cached ? 'backlinkCacheShort' : 'backlinkCacheMiss');
   // Note: limit is part of the coalesce key so a small-limit caller doesn't
   // accidentally piggyback on (and short-circuit) a larger fetch.
   return coalesceWiki(`backlinks:${key}:${limit}`, async () => {
     const c2 = cacheGet(backlinkCache, key);
-    if (c2) return c2;
+    if (backlinksCover(c2, limit)) return c2;
     const links = new Set();
+    const pending = [];
     let blcontinue = null;
     let completed = false;
     try {
@@ -2473,15 +2578,21 @@ async function getBacklinks(title, limit = 500, lang = DEFAULT_LANG) {
         const params = { action: 'query', list: 'backlinks', bltitle: title.replace(/ /g, '_'), bllimit: String(Math.min(limit - links.size, 500)), blnamespace: '0' };
         if (blcontinue) params.blcontinue = blcontinue;
         const data = await wikiAPI(params, lang);
-        if (data.query?.backlinks) data.query.backlinks.forEach(l => links.add(normalizeArticle(l.title)));
+        if (data.query?.backlinks) data.query.backlinks.forEach(l => addWikiTitle(links, l.title, pending));
         blcontinue = data.continue?.blcontinue;
       } while (blcontinue && links.size < limit);
       completed = true;
+      // Stopped at the limit with more left: the set is the first `limit`.
+      links.fetchLimit = limit;
+      links.truncated = !!blcontinue;
     } catch (e) {
       console.error('Error fetching backlinks for', title, e.message);
     }
-    // Only cache on success — see getPageLinks for the same reasoning.
-    if (completed) cacheSet(backlinkCache, key, links);
+    finishWikiTitles(links, pending);
+    // Only cache on success — see getPageLinks for the same reasoning. Two
+    // fetches with different limits can run at once (separate coalesce keys);
+    // the smaller one must not replace a set that already covers it.
+    if (completed && !backlinksCover(cacheGet(backlinkCache, key), limit)) cacheSet(backlinkCache, key, links);
     return links;
   });
 }
@@ -2648,25 +2759,24 @@ async function computeDistance(currentArticle, destination, destData, lang = DEF
   // hop2 cache is sampled so may miss paths. Do a live verification:
   // Check outgoing links' outgoing links against hop1 (destination's backlinks).
   // Use cached links when available (free), only fetch uncached ones.
-  // Prioritize already-cached links first, then fetch up to 20 uncached ones.
-  const outArray = [...outLinks];
-  const cached = [];
-  const uncached = [];
-  for (const link of outArray) {
-    if (linkCache.has(cacheKey(lang, link))) cached.push(link);
-    else uncached.push(link);
-  }
-
-  // Check all cached ones first (instant, no API calls)
-  for (const article of cached) {
-    const entry = linkCache.get(cacheKey(lang, article));
+  // Check every already-cached link first, then fetch up to 20 uncached ones.
+  for (const link of outLinks) {
+    const entry = linkCache.get(cacheKey(lang, link));
     const middleLinks = entry ? entry.value : null;
     if (middleLinks) {
-      for (const link of middleLinks) {
-        if (destData.hop1.has(link)) return 3;
+      for (const l of middleLinks) {
+        if (destData.hop1.has(l)) return 3;
       }
     }
   }
+
+  // The fetch list is real titles (see addWikiTitle): a set member is a
+  // lower-case key, and fetched as a title it named a different page. Random,
+  // too: the old list was the first 20 uncached links in Wikipedia's
+  // alphabetical order, so every check from an article started in the same
+  // A-to-B corner. Later checks still reach new links: cached ones are
+  // filtered out, and the draw is from the whole set.
+  const uncached = sampleWikiTitles(outLinks, 20, t => !linkCache.has(cacheKey(lang, t)));
 
   // Fetch up to 20 uncached in parallel batches, as background work unless the
   // caller hands over a budget ({ left: n }, shared across its calls) that
@@ -2683,7 +2793,7 @@ async function computeDistance(currentArticle, destination, destData, lang = DEF
   // Wikipedia traffic in a 30-player load test (two thirds of requests) and
   // what tripped the rate limit; past the budget the badge falls back to the
   // estimate below (4/5/6) instead of a proven 3.
-  const toFetch = uncached.slice(0, highFetches ? 20 : takeVerifyBudget(Math.min(20, uncached.length)));
+  const toFetch = uncached.slice(0, highFetches ? 20 : takeVerifyBudget(uncached.length));
   for (let i = 0; i < toFetch.length; i += 10) {
     const batch = toFetch.slice(i, i + 10);
     const fetchBatch = () => Promise.all(
@@ -2805,8 +2915,9 @@ async function cacheDestinationInner(destination, lang = DEFAULT_LANG) {
   // and only caches a complete one. Taking that as hop1 made every article
   // look 4+ hops away for the whole game: HUD arrows, closest-hops on the
   // daily board, marathon tiers and scores. Fail instead; callers leave the
-  // badge off (classic) or retry the candidate (marathon).
-  if (cacheGet(backlinkCache, cacheKey(lang, destination)) === undefined) {
+  // badge off (classic) or retry the candidate (marathon). The cached set
+  // must cover the 2000 limit: a smaller cached fetch is not this one.
+  if (!backlinksCover(cacheGet(backlinkCache, cacheKey(lang, destination)), 2000)) {
     throw new Error(`backlinks unavailable for ${destination}`);
   }
   console.log(`[cache:${lang}] hop1: ${hop1.size} backlinks to ${destination}`);
@@ -2815,11 +2926,15 @@ async function cacheDestinationInner(destination, lang = DEFAULT_LANG) {
   // be too many API calls, so we sample. Previous knobs: 50 sample × 4 batch
   // tripped rate limits when 10 games started in a burst. Trimmed to 30 × 2
   // to halve peak QPS per destination while still giving distance-3 coverage.
-  const hop1Array = [...hop1];
+  // Real titles (see addWikiTitle): list=backlinks needs the exact title, and
+  // a lower-case key got 0 backlinks. The destination's own redirects are
+  // skipped: hop1 lists them (a redirect "links" to its target), their own
+  // backlinks add little, and list=backlinks doesn't follow redirects, so a
+  // case variant ("Albert einstein") would cache its few backlinks, marked
+  // complete, under the destination's own key.
   const HOP1_SAMPLE_SIZE = 30;
-  const hop1Sample = hop1Array.length <= HOP1_SAMPLE_SIZE
-    ? hop1Array
-    : hop1Array.sort(() => Math.random() - 0.5).slice(0, HOP1_SAMPLE_SIZE);
+  const hop1Sample = sampleWikiTitles(hop1, HOP1_SAMPLE_SIZE, k => !aliases.has(k));
+  perfCount('destBuilds');
 
   const hop2 = new Set();
   const HOP2_BATCH = 2;
@@ -3813,8 +3928,9 @@ async function isLegalMove(from, target, lang = DEFAULT_LANG) {
     const probePage = Object.values(probe.query?.pages || {})[0];
     if (probePage?.links?.length > 0) {
       // Cached set was stale/poisoned — repair it in place (cacheGet hands
-      // out the live Set reference) so later clicks skip the probe.
-      outLinks.add(targetNorm);
+      // out the live Set reference) so later clicks skip the probe. With its
+      // real spelling, so a later fetch of this member asks for the right page.
+      rememberWikiTitle(outLinks, target);
       logEvent('legal_move_cache_repair', { from: fromCanonical, target, lang });
       return true;
     }
@@ -5630,6 +5746,8 @@ module.exports = {
   // into the pool.
   getBacklinks,
   countBacklinks,
+  // Real titles from a link set (its keys are lower case; see addWikiTitle).
+  sampleWikiTitles,
   getDailyChallenge,
   HARDCODED_DAILY_BLACKLIST,
   DAILY_MIN_STEADY_VIEWS,
