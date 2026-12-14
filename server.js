@@ -2711,12 +2711,23 @@ async function getRedirectsTo(title, lang = DEFAULT_LANG) {
 }
 
 // Token bucket for computeDistance's background live verification (outlink
-// fetches beyond the cached hop sets): VERIFY_FETCHES_PER_MIN server-wide.
-const VERIFY_FETCHES_PER_MIN = 120;
-const verifyBucket = { tokens: VERIFY_FETCHES_PER_MIN, last: Date.now() };
+// fetches beyond the cached hop sets): VERIFY_FETCHES_PER_MIN server-wide,
+// at most VERIFY_BURST at once.
+// Dec 2026: 120/min with a burst of 120 → 45/min with a burst of 20. Dec 13
+// prod: Wikipedia sent 429s in 14% of 10-minute windows, all at 1,000-1,600
+// requests per window, and in the 6 busiest windows background getPageLinks
+// (mostly this verification) was 790-1,160 requests, against 3-5 destination
+// builds. At 45/min verification sends at most 450 per window. The burst
+// covers one full check (20 fetches) but not a wave of navigates: a burst of
+// 120 could queue 100+ fetches at once, ahead of destination builds. Past
+// the budget a check is skipped, never queued, so the badge falls back to its
+// estimate (4/5/6) and no player waits on it.
+const VERIFY_FETCHES_PER_MIN = 45;
+const VERIFY_BURST = 20;
+const verifyBucket = { tokens: VERIFY_BURST, last: Date.now() };
 function takeVerifyBudget(want) {
   const now = Date.now();
-  verifyBucket.tokens = Math.min(VERIFY_FETCHES_PER_MIN, verifyBucket.tokens + Math.max(0, now - verifyBucket.last) * VERIFY_FETCHES_PER_MIN / 60000);
+  verifyBucket.tokens = Math.min(VERIFY_BURST, verifyBucket.tokens + Math.max(0, now - verifyBucket.last) * VERIFY_FETCHES_PER_MIN / 60000);
   verifyBucket.last = now;
   const n = Math.max(0, Math.min(want, Math.floor(verifyBucket.tokens)));
   verifyBucket.tokens -= n;
