@@ -110,6 +110,15 @@ function wikiLinks(title, lang = 'en') {
   });
 }
 
+function getJson(path, headers = {}) {
+  return new Promise((resolve, reject) => {
+    http.get({ host: HOST, port: PORT, path, headers }, res => {
+      let d = ''; res.on('data', c => d += c);
+      res.on('end', () => { try { resolve(JSON.parse(d)); } catch (e) { reject(e); } });
+    }).on('error', reject);
+  });
+}
+
 const pass = m => console.log(`  ✓ ${m}`);
 const fail = m => { console.log(`  ✗ ${m}`); process.exitCode = 1; };
 
@@ -255,6 +264,36 @@ const fail = m => { console.log(`  ✗ ${m}`); process.exitCode = 1; };
       host.close();
       guest.close();
     }
+  }
+
+  console.log('\n[8c] Daily leaderboard holds only results that were really played...');
+  // Compares before and after, so it also works on a server with results.
+  const { date } = await getJson('/daily');
+  const anonId = `smoke-${Date.now()}`;
+  const board = () => getJson(`/daily/leaderboard?date=${date}`, { 'X-Anon-Id': anonId });
+  const before = (await board()).entries;
+  const dailyPlayer = await sseStream();
+  try {
+    const dHello = await dailyPlayer.waitFor(m => m.type === 'connected', 3000);
+    const began = await action(dHello.playerId, dHello.csrfToken, { type: 'start_daily', name: 'SmokeDaily', anonId });
+    if (!began.body.ok) fail(`start_daily failed: ${JSON.stringify(began.body)}`);
+    else {
+      await dailyPlayer.waitFor(m => m.type === 'game_start', 15000);
+      const during = (await board()).entries;
+      if (during.length !== before.length) fail(`board went from ${before.length} to ${during.length} rows before the daily was finished`);
+      else pass(`no row added before the daily is finished (${before.length} rows)`);
+      await action(dHello.playerId, dHello.csrfToken, { type: 'give_up_vote' });
+      await dailyPlayer.waitFor(m => m.type === 'game_over', 5000);
+      const after = (await board()).entries;
+      const mine = after.filter(e => e.isMe);
+      if (after.length !== Math.min(25, before.length + 1)) fail(`one finished daily changed the board from ${before.length} to ${after.length} rows`);
+      else if (before.length < 25 && (mine.length !== 1 || mine[0].name !== 'SmokeDaily')) fail(`own row missing or wrong: ${JSON.stringify(mine)}`);
+      else pass(`one finished daily added one row (${after.length} rows)`);
+      if (after.some(e => 'fake' in e || 'anonId' in e)) fail('a row carries a `fake` or `anonId` field');
+      else pass('no row carries a `fake` or `anonId` field');
+    }
+  } finally {
+    dailyPlayer.close();
   }
 
   console.log('\n[9] Close SSE cleanly...');

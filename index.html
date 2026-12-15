@@ -5821,10 +5821,12 @@ function renderLeaderboard() {
   }
   list.innerHTML = entries.map((e, i) => {
     const rank = i + 1;
-    const rankCls = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : '';
-    const rankContent = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : String(rank);
     const isMe = !!e.isMe;
     const surrendered = !e.won;
+    // Medals are for finishers: on a quiet day a surrender can rank 1st.
+    const medal = surrendered ? '' : ['🥇', '🥈', '🥉'][i] || '';
+    const rankCls = medal ? `r${rank}` : '';
+    const rankContent = medal || String(rank);
     const stepsTxt = e.won
       ? `<div class="dr-steps">${e.steps} step${e.steps === 1 ? '' : 's'}</div>`
       : `<div class="dr-steps">🏳️</div>`;
