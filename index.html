@@ -5446,7 +5446,9 @@ function selectMode(choice) {
 //   - Server tracks the per-day leaderboard (same puzzle = comparable scores)
 // One committed attempt per UTC day (server enforces via stable anonId).
 const DAILY_STORAGE_KEY = 'wsr_daily_state';
-const DAILY_ANON_KEY = 'wsr_anon_id';
+// v2: ids under the old key `wsr_anon_id` were public on the leaderboard API
+// until Nov 2026, so the server refuses them. Never derive a new id from one.
+const DAILY_ANON_KEY = 'wsr_anon_id_v2';
 const DAILY_NAME_KEY = 'wsr_player_name';
 let cachedDaily = null;
 let cachedLeaderboard = null;
@@ -5474,7 +5476,9 @@ function getTodayResult(state, todayDate) {
 function getOrCreateAnonId() {
   let id = localStorage.getItem(DAILY_ANON_KEY);
   if (!id) {
-    id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+    // The server accepts only this format (ANON_ID_RE in server.js).
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    id = 'v2-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
     try { localStorage.setItem(DAILY_ANON_KEY, id); } catch {}
   }
   return id;
@@ -5821,10 +5825,12 @@ function renderLeaderboard() {
   }
   list.innerHTML = entries.map((e, i) => {
     const rank = i + 1;
-    const rankCls = rank === 1 ? 'r1' : rank === 2 ? 'r2' : rank === 3 ? 'r3' : '';
-    const rankContent = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : String(rank);
     const isMe = !!e.isMe;
     const surrendered = !e.won;
+    // Medals are for finishers: on a quiet day a surrender can rank 1st.
+    const medal = surrendered ? '' : ['🥇', '🥈', '🥉'][i] || '';
+    const rankCls = medal ? `r${rank}` : '';
+    const rankContent = medal || String(rank);
     const stepsTxt = e.won
       ? `<div class="dr-steps">${e.steps} step${e.steps === 1 ? '' : 's'}</div>`
       : `<div class="dr-steps">🏳️</div>`;

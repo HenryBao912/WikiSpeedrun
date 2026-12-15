@@ -8,6 +8,7 @@
 //
 // Usage: node scripts/e2eSmoke.js [--port 3000]
 
+const crypto = require('crypto');
 const http = require('http');
 const https = require('https');
 
@@ -106,6 +107,15 @@ function wikiLinks(title, lang = 'en') {
           resolve((page.links || []).map(l => l.title));
         } catch (e) { reject(e); }
       });
+    }).on('error', reject);
+  });
+}
+
+function getJson(path, headers = {}) {
+  return new Promise((resolve, reject) => {
+    http.get({ host: HOST, port: PORT, path, headers }, res => {
+      let d = ''; res.on('data', c => d += c);
+      res.on('end', () => { try { resolve(JSON.parse(d)); } catch (e) { reject(e); } });
     }).on('error', reject);
   });
 }
@@ -255,6 +265,60 @@ const fail = m => { console.log(`  ✗ ${m}`); process.exitCode = 1; };
       host.close();
       guest.close();
     }
+  }
+
+  console.log('\n[8c] Daily leaderboard holds only results that were really played...');
+  // Compares before and after, so it also works on a server with results.
+  const { date } = await getJson('/daily');
+  const anonId = `v2-${crypto.randomBytes(16).toString('hex')}`;
+  const board = (id = anonId) => getJson(`/daily/leaderboard?date=${date}`, { 'X-Anon-Id': id });
+  const before = (await board()).entries;
+  const dailyPlayer = await sseStream();
+  try {
+    const dHello = await dailyPlayer.waitFor(m => m.type === 'connected', 3000);
+    const began = await action(dHello.playerId, dHello.csrfToken, { type: 'start_daily', name: 'SmokeDaily', anonId });
+    if (!began.body.ok) fail(`start_daily failed: ${JSON.stringify(began.body)}`);
+    else {
+      await dailyPlayer.waitFor(m => m.type === 'game_start', 15000);
+      const during = (await board()).entries;
+      if (during.length !== before.length) fail(`board went from ${before.length} to ${during.length} rows before the daily was finished`);
+      else pass(`no row added before the daily is finished (${before.length} rows)`);
+      await action(dHello.playerId, dHello.csrfToken, { type: 'give_up_vote' });
+      await dailyPlayer.waitFor(m => m.type === 'game_over', 5000);
+      const after = (await board()).entries;
+      const mine = after.filter(e => e.isMe);
+      if (before.length >= 25) console.log('  … skipped: the board is full, so a new row may not show. Use a fresh server.');
+      else if (after.length !== before.length + 1) fail(`one finished daily changed the board from ${before.length} to ${after.length} rows`);
+      else if (mine.length !== 1 || mine[0].name !== 'SmokeDaily') fail(`own row missing or wrong: ${JSON.stringify(mine)}`);
+      else pass(`one finished daily added one row (${after.length} rows)`);
+      if (after.some(e => 'fake' in e || 'anonId' in e)) fail('a row carries a `fake` or `anonId` field');
+      else pass('no row carries a `fake` or `anonId` field');
+    }
+  } finally {
+    dailyPlayer.close();
+  }
+
+  console.log('\n[8d] An old-format player id (public until Nov 2026) is not accepted...');
+  // The game must still run: a tab on an old page sends such an id.
+  const oldId = `old-${Date.now()}`;
+  const oldIdBefore = (await board(oldId)).entries.length;
+  const oldTab = await sseStream();
+  try {
+    const oHello = await oldTab.waitFor(m => m.type === 'connected', 3000);
+    const began = await action(oHello.playerId, oHello.csrfToken, { type: 'start_daily', name: 'SmokeOldId', anonId: oldId });
+    if (!began.body.ok) fail(`start_daily with an old id failed: ${JSON.stringify(began.body)}`);
+    else {
+      await oldTab.waitFor(m => m.type === 'game_start', 15000);
+      await action(oHello.playerId, oHello.csrfToken, { type: 'give_up_vote' });
+      await oldTab.waitFor(m => m.type === 'game_over', 5000);
+      const rows = (await board(oldId)).entries;
+      if (rows.some(e => e.isMe)) fail('an old id still owns a row');
+      else if (oldIdBefore >= 25) console.log('  … skipped: the board is full, so the new row may not show. Use a fresh server.');
+      else if (rows.length !== oldIdBefore + 1 || !rows.some(e => e.name === 'SmokeOldId')) fail('the result played with an old id is not on the board');
+      else pass('the daily runs, but the old id owns no row');
+    }
+  } finally {
+    oldTab.close();
   }
 
   console.log('\n[9] Close SSE cleanly...');
