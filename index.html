@@ -5446,7 +5446,9 @@ function selectMode(choice) {
 //   - Server tracks the per-day leaderboard (same puzzle = comparable scores)
 // One committed attempt per UTC day (server enforces via stable anonId).
 const DAILY_STORAGE_KEY = 'wsr_daily_state';
-const DAILY_ANON_KEY = 'wsr_anon_id';
+// v2: ids under the old key `wsr_anon_id` were public on the leaderboard API
+// until Nov 2026, so the server refuses them. Never derive a new id from one.
+const DAILY_ANON_KEY = 'wsr_anon_id_v2';
 const DAILY_NAME_KEY = 'wsr_player_name';
 let cachedDaily = null;
 let cachedLeaderboard = null;
@@ -5474,7 +5476,9 @@ function getTodayResult(state, todayDate) {
 function getOrCreateAnonId() {
   let id = localStorage.getItem(DAILY_ANON_KEY);
   if (!id) {
-    id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+    // The server accepts only this format (ANON_ID_RE in server.js).
+    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    id = 'v2-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
     try { localStorage.setItem(DAILY_ANON_KEY, id); } catch {}
   }
   return id;

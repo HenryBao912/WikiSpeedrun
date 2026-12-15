@@ -1306,7 +1306,12 @@ const dailyLeaderboards = new Map(); // "YYYY-MM-DD" -> Array<entry>
 const MAX_LEADERBOARD_RETENTION_DAYS = 14;
 const MAX_NAME_LEN = 20;
 // Every name a client sends goes through cleanPlayerName (nameFilter.js).
-const MAX_ANONID_LEN = 64;
+// A player's id is the only proof that a daily row is theirs. Ids without the
+// v2- prefix were public on /daily/leaderboard until Nov 2026: whoever copied
+// one could rename that player's row or take their slot, so they count for
+// nothing now. The page makes the new ones (getOrCreateAnonId).
+const ANON_ID_RE = /^v2-[0-9a-f]{32}$/;
+const validAnonId = id => (typeof id === 'string' && ANON_ID_RE.test(id) ? id : null);
 const LEADERBOARD_MAX_ROWS = 25;
 
 // ─── Country / flag detection ───
@@ -1365,8 +1370,10 @@ async function getCountryForReq(req) {
   return await lookupCountryByIp(clientIpFromReq(req));
 }
 
-// Dates whose daily links are already fetched, and dates with a fetch running.
-const dailyWarmed = new Set();
+// Dates whose daily links are already fetched, one mark for each half, and
+// dates with a fetch running.
+const dailyHop1Warmed = new Set();
+const dailyOriginWarmed = new Set();
 const dailyWarmInFlight = new Set();
 
 // Fetch today's origin links and destination backlinks into the shared link
@@ -1376,19 +1383,21 @@ function warmDailyLinkCaches(daily) {
   // Fire-and-forget, once per (date, server-process). Called from every /daily
   // fetch (the home-screen preview) and every daily start, so without this guard
   // each page load re-ran the warm — Oct 2026, a reload loop drove it 5k+×/day.
-  // After a failed fetch a later call retries; the half that worked is cached.
-  if (dailyWarmed.has(daily.date) || dailyWarmInFlight.has(daily.date)) return;
+  // A failed fetch leaves its half unmarked, so a later call retries just that.
+  if (dailyHop1Warmed.has(daily.date) && dailyOriginWarmed.has(daily.date)) return;
+  if (dailyWarmInFlight.has(daily.date)) return;
   dailyWarmInFlight.add(daily.date);
   // Only the destination's direct backlinks are needed — not the full
   // cacheDestination pipeline with its hop2 fetches. Same 2000 limit as
   // cacheDestination, so the game's own hop1 build reuses this fetch (a
   // smaller one would be fetched again; see backlinksCover).
-  Promise.all([
-    getBacklinks(daily.destination, 2000, 'en'),
-    getPageLinks(daily.origin, 'en'),
-  ]).then(([hop1, originLinks]) => {
-    if (hop1?.size && originLinks?.size) dailyWarmed.add(daily.date);
-  }).catch(() => {}).finally(() => dailyWarmInFlight.delete(daily.date));
+  const hop1 = dailyHop1Warmed.has(daily.date) ? null
+    : getBacklinks(daily.destination, 2000, 'en')
+      .then(links => { if (links?.size) dailyHop1Warmed.add(daily.date); }).catch(() => {});
+  const originLinks = dailyOriginWarmed.has(daily.date) ? null
+    : getPageLinks(daily.origin, 'en')
+      .then(links => { if (links?.size) dailyOriginWarmed.add(daily.date); }).catch(() => {});
+  Promise.all([hop1, originLinks]).finally(() => dailyWarmInFlight.delete(daily.date));
 }
 
 function pruneOldLeaderboards() {
@@ -1400,8 +1409,8 @@ function pruneOldLeaderboards() {
   for (const date of dailyLeaderboards.keys()) {
     if (date < cutoffDate) dailyLeaderboards.delete(date);
   }
-  for (const date of dailyWarmed) {
-    if (date < cutoffDate) dailyWarmed.delete(date);
+  for (const marks of [dailyHop1Warmed, dailyOriginWarmed]) {
+    for (const date of marks) if (date < cutoffDate) marks.delete(date);
   }
   for (const date of dailyChallengeCache.keys()) {
     if (date < cutoffDate) dailyChallengeCache.delete(date);
@@ -4566,10 +4575,10 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       warmDailyLinkCaches(daily);
       const code = generateRoomCode();
       const name = cleanPlayerName(msg.name, 'Anonymous', MAX_NAME_LEN);
-      // Stable per-browser identity for leaderboard dedup. Falls back to a
-      // server-generated id if client didn't send one (locks down only for
-      // the duration of this game; no cross-day enforcement in that case).
-      const anonId = (msg.anonId || crypto.randomBytes(8).toString('hex')).toString().slice(0, MAX_ANONID_LEN);
+      // Stable per-browser identity for leaderboard dedup. Without a valid one
+      // (a tab still on an old page sends an old id) the game runs under a
+      // one-time id: the result counts, but the row is not marked "(you)".
+      const anonId = validAnonId(msg.anonId) || `v2-${crypto.randomBytes(16).toString('hex')}`;
       // Country detection runs in the background — don't block the game start
       // on a geo lookup. The result lands on the room before game_over fires
       // (typical games last >1s, lookup completes in <1.5s).
@@ -4986,8 +4995,8 @@ const server = http.createServer(async (req, res) => {
       // start a daily as that player (taking their slot for the day) or rename
       // their entry. It is never sent out. The caller says who it is in the
       // X-Anon-Id header and gets `isMe` on its own row instead.
-      const caller = String(req.headers['x-anon-id'] || '').slice(0, MAX_ANONID_LEN);
-      const entries = getLeaderboard(date).map(({ anonId, ...pub }) => ({ ...pub, isMe: !!caller && anonId === caller }));
+      const caller = validAnonId(req.headers['x-anon-id']);
+      const entries = getLeaderboard(date).map(({ anonId, ...pub }) => ({ ...pub, isMe: caller !== null && anonId === caller }));
       res.writeHead(200, {
         'Content-Type': 'application/json',
         'Cache-Control': 'no-store',
