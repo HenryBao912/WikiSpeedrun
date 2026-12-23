@@ -4851,7 +4851,7 @@
 (function () {
   const sent = new Set();
   let count = 0;
-  const MAX = 20;
+  const MAX = 20, BUILD = '__BUILD_ID__'; // the server writes the id in
   function report(kind, info) {
     try {
       const msg = (info.message || '').slice(0, 300);
@@ -4865,7 +4865,7 @@
       const sig = kind + '|' + msg + '|' + (info.source || '') + ':' + (info.lineno || '');
       if (sent.has(sig) || count >= MAX) return;
       sent.add(sig); count++;
-      const payload = JSON.stringify({ kind: kind, message: msg, source: info.source, lineno: info.lineno, stack: info.stack, url: location.pathname });
+      const payload = JSON.stringify({ kind: kind, message: msg, source: info.source, lineno: info.lineno, stack: info.stack, url: location.pathname, build: BUILD });
       if (navigator.sendBeacon) {
         navigator.sendBeacon('/clientlog', new Blob([payload], { type: 'application/json' }));
       } else {

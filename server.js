@@ -105,8 +105,8 @@ function isNoiseClientError(message) {
 // Is this stack from a script that isn't ours but reports under our page's
 // address? A browser can inject one natively (Chrome on iOS does, with Google
 // Translate), and Safari then gives its frames our URL. Told apart by position,
-// not message: most "our page" frames lie outside the HTML we serve. A tab on
-// an older deploy can look the same, so these are still logged.
+// not message: most "our page" frames lie outside the HTML we serve. Only used
+// for reports from the current build; these are still logged.
 function isForeignStack(stack, host) {
   if (typeof stack !== 'string') return false;
   let own = 0, outside = 0;
@@ -837,6 +837,9 @@ const BASE_TAGLINE = 'Navigate Wikipedia | Race to destination';
 const pageVariants = new Map();
 // Length of each line of the served page, the longest among the routes.
 const pageLineLengths = [];
+// Which index.html this is, written into the served page where it says
+// __BUILD_ID__. Error reports send it back.
+let pageBuildId = '';
 let indexHtmlRaw, indexHtmlGz, indexHtmlBr, indexHtmlEtag;
 
 function buildPageVariant(html) {
@@ -852,7 +855,9 @@ function buildPageVariant(html) {
 }
 
 function loadIndexHtml() {
-  const base = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  const source = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  pageBuildId = crypto.createHash('sha1').update(source).digest('hex').slice(0, 8);
+  const base = source.split('__BUILD_ID__').join(pageBuildId);
   for (const [route, meta] of Object.entries(PAGE_ROUTES)) {
     let html = base;
     if (meta) {
@@ -5263,9 +5268,12 @@ const server = http.createServer(async (req, res) => {
           line: Number.isFinite(data.lineno) ? data.lineno : null,
           path: data.url ? String(data.url).slice(0, 200) : null,
           ua: (req.headers['user-agent'] || '').slice(0, 200),
+          build: typeof data.build === 'string' && /^[0-9a-f]{8}$/.test(data.build) ? data.build : null,
         };
         // Someone else's script: logged under its own name, no ping.
-        if (isForeignStack(data.stack, req.headers.host)) {
+        // Positions only mean something against the page we serve now: a tab on
+        // another build (or one that sends none) counts as ours.
+        if (info.build === pageBuildId && isForeignStack(data.stack, req.headers.host)) {
           logEvent('client_error_foreign', { kind, ...info });
         } else {
           logEvent(kind, info);
