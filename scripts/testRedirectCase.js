@@ -69,6 +69,20 @@ async function main() {
     ok(`links ${both.join(', ')}: 3 hops through Pizza (got ${got})`, got === 3);
     const drawn = s.sampleWikiTitles(await s.getPageLinks('Both'), 5).sort();
     ok(`both spellings are drawn (${drawn})`, String(drawn) === 'PIZZA,Pizza');
+    const set = await s.getPageLinks('Both');
+    const single = new Set(Array.from({ length: 200 }, () => s.sampleWikiTitles(set, 1)[0]));
+    ok('a draw of one can give either spelling', single.size === 2);
+  }
+  // Two clicks repair one stale set: the probes confirm both spellings.
+  for (const both of [[CAPS, DISH], [DISH, CAPS]]) {
+    await fresh();
+    links.set('Stale', ['Other']);
+    const stale = await s.getPageLinks('Stale');
+    links.set('Stale', ['Other', ...both]);
+    const moves = await Promise.all(both.map(t => s.isLegalMove('Stale', t)));
+    for (const t of both) s.rememberWikiTitle(stale, t); // again: nothing new
+    const kept = s.sampleWikiTitles(stale, 9).sort();
+    ok(`repairs with ${both.join(', ')} keep both (${kept})`, moves.every(Boolean) && String(kept) === 'Other,PIZZA,Pizza');
   }
   await fresh();
   links.set('One', [CAPS]);
@@ -87,6 +101,8 @@ async function main() {
   }
   const key = t => s.cacheKey('en', t);
   ok('Georgian ა and Ა are two keys', key('\u10D0') !== key('\u1C90'));
+  ok('i + U+0307 and I + U+0307 are two keys', key('i\u0307stanbul') !== key('I\u0307stanbul'));
+  ok('é is one key, composed or not', key('Caf\u00E9') === key('Cafe\u0301'));
   ok('ß keeps its own key', key('ßx') !== key('SSx'));
   ok('underscores, spaces and a small first letter are one key', new Set(['new_York', 'New York', ' New__York '].map(key)).size === 1);
 

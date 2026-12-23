@@ -77,7 +77,7 @@ https.get = function (url, opts, cb) {
 };
 
 const GRACE_MS = 300; // stands in for the 30 s disconnect grace
-const internals = ['server', 'cacheKey', 'cacheSet', 'isLegalMove', 'linkCache', 'backlinkCache', 'redirectCache', 'aliasCache', 'dailyLeaderboards'];
+const internals = ['server', 'cacheKey', 'cacheSet', 'isLegalMove', 'rememberWikiTitle', 'linkCache', 'backlinkCache', 'redirectCache', 'aliasCache', 'dailyLeaderboards'];
 let src = fs.readFileSync(serverPath, 'utf8').replace(/^module\.exports = \{/m, 'module.exports = {\n  setCheckWait: typeof DAILY_CHECK_WAIT_MS === \'undefined\' ? undefined : v => { DAILY_CHECK_WAIT_MS = v; },\n' +
   internals.map(n => `  ${n}: typeof ${n} === 'undefined' ? undefined : ${n},`).join('\n'))
   .replace('const DAILY_CHECK_WAIT_MS =', 'let DAILY_CHECK_WAIT_MS =')

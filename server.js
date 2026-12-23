@@ -2075,9 +2075,10 @@ function normalizeArticle(name) {
 // Only plain spaces and a-z are folded. Two keys for one page cost a request;
 // one key for two pages gives wrong answers, and JavaScript folds more than
 // Wikipedia does: \s takes U+FEFF and tabs ("New\tYork" is an invalid title),
-// toUpperCase() changes letters Wikipedia keeps ('ß', Georgian).
+// toUpperCase() changes letters Wikipedia keeps ('ß', Georgian). NFC comes
+// first, as on Wikipedia: "I" + U+0307 is the letter "İ", "i" + U+0307 is not.
 function cacheKey(lang, title) {
-  const t = (title || '').replace(/[_ ]+/g, ' ').replace(/^ | $/g, '');
+  const t = (title || '').normalize('NFC').replace(/[_ ]+/g, ' ').replace(/^ | $/g, '');
   return `${lang || DEFAULT_LANG}:${t.replace(/^[a-z]/, c => c.toUpperCase())}`;
 }
 
@@ -2127,9 +2128,19 @@ function finishWikiTitles(set, pending) {
 }
 // One title added after the fetch (isLegalMove's cache repair).
 function rememberWikiTitle(set, rawTitle) {
-  if (set.has(normalizeArticle(rawTitle))) return; // another click repaired it
   const pending = new Map();
-  addWikiTitle(set, rawTitle, pending);
+  const norm = normalizeArticle(rawTitle);
+  if (set.has(norm)) {
+    // Another click repaired this key first, maybe with another spelling.
+    const title = rawTitle.replace(/ /g, '_');
+    const known = wikiTitlesOf(set)(norm);
+    if (known.includes(title)) return;
+    // A naive title that stands alone is not in wikiCase yet.
+    const naiveOnly = known.length === 1 && known[0] === naiveWikiTitle(norm);
+    pending.set(norm, naiveOnly ? [known[0], title] : [title]);
+  } else {
+    addWikiTitle(set, rawTitle, pending);
+  }
   finishWikiTitles(set, pending);
 }
 // Returns a function from a set member (a lower-case key) to its real titles:
@@ -2155,7 +2166,10 @@ function sampleWikiTitles(set, n, keep = () => true) {
   for (let i = 0; i < keys.length && out.length < n; i++) {
     const j = i + Math.floor(Math.random() * (keys.length - i));
     [keys[i], keys[j]] = [keys[j], keys[i]];
-    for (const title of titlesOf(keys[i])) {
+    const titles = titlesOf(keys[i]);
+    const first = Math.floor(Math.random() * titles.length);
+    for (let k = 0; k < titles.length; k++) {
+      const title = titles[(first + k) % titles.length];
       if (out.length < n && keep(keys[i], title)) out.push(title);
     }
   }
