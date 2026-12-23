@@ -195,6 +195,9 @@ const wrongCaseBacklinks = () => fake.requests.filter(r => r.kind === 'backlinks
   ok(`fetched titles are real (${JSON.stringify(fetched)})`, fetched.length > 0 && fetched.every(t => !caseStubTarget(t)));
   ok('the cache now holds the real Nazi Germany links, not a stub',
     s.cacheGet(s.linkCache, s.cacheKey('en', 'Nazi_Germany'))?.has('berlin'));
+  before = fake.requests.length;
+  const again = await s.computeDistance('Start', 'Finish', destData, 'en', { left: 20 });
+  ok(`a second check finds that path in the cache, without a request (got ${again})`, again === 3 && fake.requests.length === before);
   // Review finding: a fixed 64-title sample ran out after ~3 checks. 100
   // outlinks, one path through a random one: 20 new fetches per check must
   // find it within 5 checks, every time.
@@ -209,7 +212,7 @@ const wrongCaseBacklinks = () => fake.requests.filter(r => r.kind === 'backlinks
   ok(`repeated checks keep reaching new links (found 3 after ${checks} checks via ${via})`, found === 3);
   // Review finding: a case-variant redirect spelling. "Cinema Of The United
   // States" is the only spelling the page links; fetched, it must give the
-  // real page's links, and that is what gets cached under the shared key.
+  // real page's links, and they are cached for the real page too.
   fake.links.set('Variant Start', ['Cinema Of The United States']);
   const filmDest = { hop1: new Set(['hollywood']), hop2: new Set(), aliases: new Set(['film finish']) };
   s.linkCache.delete(s.cacheKey('en', 'Cinema of the United States'));
@@ -253,6 +256,14 @@ const wrongCaseBacklinks = () => fake.requests.filter(r => r.kind === 'backlinks
   fake.slowLimit.clear();
   const racey = s.cacheGet(s.backlinkCache, s.cacheKey('en', 'Racey'));
   ok(`a smaller fetch that finishes last keeps the bigger cached set (cached ${racey?.size})`, racey?.size === 700);
+
+  // PIZZA is a redirect to another page than Pizza: its few backlinks must not
+  // stand in for Pizza's.
+  fake.backlinks.set('PIZZA', ['Acronyms']);
+  fake.backlinks.set('Pizza', ['Naples', 'Cheese', 'Oven']);
+  await s.getBacklinks('PIZZA', 200);
+  const pizza = await s.getBacklinks('Pizza', 2000);
+  ok(`titles that differ only in case keep their own backlinks (${JSON.stringify([...pizza])})`, pizza.size === 3 && pizza.has('naples'));
 
   say('── 5. A failed 2000 fetch is a failure, even with a 200 set cached ──');
   fake.backlinks.set('Flaky', Array.from({ length: 300 }, (_, i) => `Flaky item ${i}`));
