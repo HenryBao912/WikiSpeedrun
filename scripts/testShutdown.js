@@ -22,7 +22,7 @@ const { spawn } = require('child_process');
 
 const argi = process.argv.indexOf('--server');
 const serverPath = path.resolve(argi >= 0 ? process.argv[argi + 1] : path.join(__dirname, '..', 'server.js'));
-const PORT = 3123;
+process.exitCode = 1; // until the summary: ending early must not look like a pass
 const say = (...a) => process.stdout.write(a.join(' ') + '\n');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -75,12 +75,22 @@ https.get = function (url, opts, cb) {
   return req;
 };
 `);
+// Tells the test which port the system gave the child (PORT=0).
+fs.appendFileSync(preload, `
+const http = require('http');
+const listen = http.Server.prototype.listen;
+http.Server.prototype.listen = function (...args) {
+  this.once('listening', () => out({ event: 'stub_listening', port: this.address().port }));
+  return listen.apply(this, args);
+};
+`);
+let port; // of the server the current case talks to
 process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 
 const children = [];
 function start(env = {}) {
   const child = spawn(process.execPath, ['-r', preload, serverPath], {
-    env: { PATH: process.env.PATH, PORT: String(PORT), DATABASE_URL: 'postgres://localhost/stub', ...env },
+    env: { PATH: process.env.PATH, PORT: '0', DATABASE_URL: 'postgres://localhost/stub', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   children.push(child);
@@ -94,7 +104,10 @@ function start(env = {}) {
   child.stderr.resume();
   const exited = new Promise(r => child.on('exit', (code, signal) => r({ code, signal, at: Date.now() })));
   const ready = (async () => {
-    for (let i = 0; i < 200; i++, await sleep(50)) if (logs.some(l => l.text && l.text.includes('is running'))) return;
+    for (let i = 0; i < 400; i++, await sleep(50)) {
+      const up = logs.find(l => l.event === 'stub_listening');
+      if (up) { port = up.port; return; }
+    }
     throw new Error('server did not start');
   })();
   return { child, logs, exited, ready };
@@ -110,7 +123,7 @@ async function term(server, limit = 10_000) {
 function connect() {
   return new Promise((resolve, reject) => {
     const c = { events: [], ended: false };
-    const req = http.get({ host: '127.0.0.1', port: PORT, path: '/events', agent: false }, res => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/events', agent: false }, res => {
       let buf = '';
       res.on('data', d => {
         buf += d;
@@ -132,7 +145,7 @@ function connect() {
 function act(c, msg, agent) {
   const me = c.events.find(e => e.type === 'connected');
   return new Promise(done => {
-    const r = http.request({ host: '127.0.0.1', port: PORT, path: '/action', method: 'POST', agent, headers: { 'X-Player-Id': me.playerId, 'X-Csrf-Token': me.csrfToken } }, res => {
+    const r = http.request({ host: '127.0.0.1', port, path: '/action', method: 'POST', agent, headers: { 'X-Player-Id': me.playerId, 'X-Csrf-Token': me.csrfToken } }, res => {
       let body = '';
       res.on('data', d => body += d);
       res.on('end', () => done(JSON.parse(body)));

@@ -17,7 +17,8 @@ const { EventEmitter } = require('events');
 
 const argi = process.argv.indexOf('--server');
 const serverPath = path.resolve(argi >= 0 ? process.argv[argi + 1] : path.join(__dirname, '..', 'server.js'));
-const PORT = 3124;
+let port; // picked by the system, so tests can run side by side
+process.exitCode = 1; // until the summary: ending early must not look like a pass
 const say = (...a) => process.stdout.write(a.join(' ') + '\n');
 
 process.env.DISCORD_WEBHOOK_URL = 'https://discord.invalid/hook';
@@ -33,7 +34,7 @@ const logs = [];
 console.log = (line) => { try { logs.push(JSON.parse(line)); } catch (_) {} };
 console.error = () => {};
 
-const tmp = path.join(path.dirname(serverPath), '_testForeignErrors_patched.cjs');
+const tmp = path.join(path.dirname(serverPath), `_testForeignErrors_patched_${process.pid}.cjs`);
 fs.writeFileSync(tmp, fs.readFileSync(serverPath, 'utf8').replace(/^module\.exports = \{/m, 'module.exports = {\n  server,')
   // More pings than this test sends, so "no ping" is never the flood cap.
   .replace('const _webhook = { tokens: 12, last: 0, MAX: 12,', 'const _webhook = { tokens: 100, last: 0, MAX: 100,'));
@@ -43,7 +44,7 @@ try { s = require(tmp); } finally { fs.unlinkSync(tmp); }
 let pass = 0, fail = 0;
 const ok = (label, cond) => { say((cond ? '  ✅ ' : '  ❌ ') + label); cond ? pass++ : fail++; };
 
-const request = (p, headers = {}) => new Promise(resolve => http.get({ host: '127.0.0.1', port: PORT, path: p, headers, agent: false }, res => {
+const request = (p, headers = {}) => new Promise(resolve => http.get({ host: '127.0.0.1', port, path: p, headers, agent: false }, res => {
   let body = ''; res.setEncoding('utf8'); res.on('data', d => body += d); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, body }));
 }));
 const get = async p => (await request(p)).body;
@@ -54,7 +55,7 @@ async function report(stack, extra = {}) {
   const message = `Maximum call stack size exceeded. #${++n}`;
   const at = logs.length, before = pings;
   await new Promise(resolve => {
-    const req = http.request({ host: '127.0.0.1', port: PORT, path: '/clientlog', method: 'POST', agent: false }, res => { res.resume(); res.on('end', resolve); });
+    const req = http.request({ host: '127.0.0.1', port, path: '/clientlog', method: 'POST', agent: false }, res => { res.resume(); res.on('end', resolve); });
     req.end(JSON.stringify({ message, stack, kind: 'client_error', url: '/r/0194E', build, ...extra }));
   });
   const log = logs.slice(at).find(l => l.message === message);
@@ -67,7 +68,10 @@ const TRANSLATE = ['@:199:68', '@:196:249', '@:199:39', '@:206:51', 'Ck@:236:377
   .map(f => f.replace('@:', `@${OURS}/r/0194E:`)).join('\n');
 
 (async () => {
-  await new Promise(r => s.server.listen(PORT, '127.0.0.1', r));
+  await new Promise((resolve, reject) => {
+    s.server.once('error', reject);
+    s.server.listen(0, '127.0.0.1', () => { port = s.server.address().port; resolve(); });
+  });
   const html = await get('/');
   const lines = html.split(/\r\n|\r|\n/);
   build = /BUILD = '([0-9a-f]{8})'/.exec(html)?.[1];

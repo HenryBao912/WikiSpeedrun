@@ -22,8 +22,9 @@ const Module = require('module');
 
 const argi = process.argv.indexOf('--server');
 const serverPath = path.resolve(argi >= 0 ? process.argv[argi + 1] : path.join(__dirname, '..', 'server.js'));
-const PORT = 3121;
+let port; // picked by the system, so tests can run side by side
 const GRACE_MS = 700; // stands in for the 30 s disconnect grace
+process.exitCode = 1; // until the summary: ending early must not look like a pass
 const say = (...a) => process.stdout.write(a.join(' ') + '\n');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -46,7 +47,7 @@ const src = fs.readFileSync(serverPath, 'utf8')
   .replace('const DISCONNECT_GRACE_MS = 30_000;', `const DISCONNECT_GRACE_MS = ${GRACE_MS};`)
   .replace(/^module\.exports = \{/m, 'module.exports = {\n' +
     internals.map(n => `  ${n}: typeof ${n} === 'undefined' ? undefined : ${n},`).join('\n'));
-const tmp = path.join(path.dirname(serverPath), '_testLimits_patched.cjs');
+const tmp = path.join(path.dirname(serverPath), `_testLimits_patched_${process.pid}.cjs`);
 fs.writeFileSync(tmp, src);
 let s;
 try { s = require(tmp); } finally { fs.unlinkSync(tmp); }
@@ -59,7 +60,7 @@ const ipOf = (real, remote) => s.clientIpFromReq(fakeReq(real === undefined ? {}
 
 function post(pathname, body, headers = {}) {
   return new Promise((resolve, reject) => {
-    const req = http.request({ host: '127.0.0.1', port: PORT, path: pathname, method: 'POST', headers: { 'User-Agent': 'test-browser', ...headers } },
+    const req = http.request({ host: '127.0.0.1', port, path: pathname, method: 'POST', headers: { 'User-Agent': 'test-browser', ...headers } },
       res => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
     req.on('error', reject);
     req.end(body);
@@ -73,7 +74,7 @@ const open = [];
 // Opens /events; resolves with the status and, for a 200, the 'connected' data.
 function sse(headers = {}, query = '') {
   return new Promise((resolve, reject) => {
-    const req = http.get({ host: '127.0.0.1', port: PORT, path: '/events' + query, headers, agent: false }, res => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/events' + query, headers, agent: false }, res => {
       if (res.statusCode !== 200) { res.resume(); return resolve({ status: res.statusCode, retry: res.headers['retry-after'] }); }
       let buf = '';
       res.on('data', d => {
@@ -90,7 +91,10 @@ const many = async (n, fn) => { const out = []; for (let i = 0; i < n; i += 50) 
 const passed = list => list.filter(x => x.status === 200).length;
 
 (async () => {
-  await new Promise(r => s.server.listen(PORT, '127.0.0.1', r));
+  await new Promise((resolve, reject) => {
+    s.server.once('error', reject);
+    s.server.listen(0, '127.0.0.1', () => { port = s.server.address().port; resolve(); });
+  });
 
   say('── 1. Client address ──');
   ok('X-Real-IP is used', ipOf('203.0.113.7') === '203.0.113.7');

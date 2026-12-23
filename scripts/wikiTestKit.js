@@ -10,7 +10,10 @@ const https = require('https');
 const Module = require('module');
 const { EventEmitter } = require('events');
 
-const PORT = 3122; // the two tests that use this don't run at the same time
+// Fails unless a test reaches its summary: a server that can't start would
+// otherwise let the process run out of work and exit 0.
+process.exitCode = 1;
+let port; // picked by the system, so tests can run side by side
 const CHECK_WAIT_MS = 1500; // stands in for the 60 s cap, where a test asks
 const say = (...a) => process.stdout.write(a.join(' ') + '\n');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -69,7 +72,7 @@ https.get = function (url, opts, cb) {
     res.emit('end');
     req.emit('close');
   };
-  if (hold(p)) held.push(answer); else setTimeout(answer, 10);
+  if (hold(p)) held.push({ p, answer }); else setTimeout(answer, 10);
   return req;
 };
 
@@ -79,7 +82,7 @@ let src = fs.readFileSync(serverPath, 'utf8').replace(/^module\.exports = \{/m, 
   internals.map(n => `  ${n}: typeof ${n} === 'undefined' ? undefined : ${n},`).join('\n'))
   .replace('const DAILY_CHECK_WAIT_MS =', 'let DAILY_CHECK_WAIT_MS =')
   .replace('const DISCONNECT_GRACE_MS = 30_000;', `const DISCONNECT_GRACE_MS = ${GRACE_MS};`);
-const tmp = path.join(path.dirname(serverPath), '_wikiTestKit_patched.cjs');
+const tmp = path.join(path.dirname(serverPath), `_wikiTestKit_patched_${process.pid}.cjs`);
 fs.writeFileSync(tmp, src);
 let s;
 try { s = require(tmp); } finally { fs.unlinkSync(tmp); }
@@ -91,7 +94,7 @@ const ok = (label, cond) => { say((cond ? '  ✅ ' : '  ❌ ') + label); cond ? 
 function connect() {
   return new Promise((resolve, reject) => {
     const events = [];
-    const req = http.get({ host: '127.0.0.1', port: PORT, path: '/events', agent: false }, res => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/events', agent: false }, res => {
       let buf = '';
       res.on('data', d => {
         buf += d;
@@ -113,7 +116,7 @@ function connect() {
         const me = events.find(e => e.type === 'connected');
         const t0 = Date.now();
         return new Promise(done => {
-          const r = http.request({ host: '127.0.0.1', port: PORT, path: '/action', method: 'POST', headers: { 'X-Player-Id': me.playerId, 'X-Csrf-Token': me.csrfToken } }, res => {
+          const r = http.request({ host: '127.0.0.1', port, path: '/action', method: 'POST', headers: { 'X-Player-Id': me.playerId, 'X-Csrf-Token': me.csrfToken } }, res => {
             let body = '';
             res.on('data', d => body += d);
             res.on('end', () => { clearTimeout(t); done({ ...JSON.parse(body), ms: Date.now() - t0 }); });
@@ -134,7 +137,7 @@ function connect() {
     };
   });
 }
-const board = () => new Promise(resolve => http.get({ host: '127.0.0.1', port: PORT, path: '/daily/leaderboard', agent: false }, res => {
+const board = () => new Promise(resolve => http.get({ host: '127.0.0.1', port, path: '/daily/leaderboard', agent: false }, res => {
   let body = ''; res.on('data', d => body += d); res.on('end', () => resolve(JSON.parse(body).entries));
 }));
 
@@ -144,10 +147,22 @@ const id = n => `v2-${String(n).padStart(32, '0')}`;
 
 async function release() {
   hold = () => false;
-  held.splice(0).forEach(f => f());
+  held.splice(0).forEach(h => h.answer());
   await sleep(400);
 }
-const start = () => new Promise(r => s.server.listen(PORT, '127.0.0.1', r));
+// Answer only the held requests `which` picks; the rest stay held.
+async function releaseOnly(which) {
+  const before = hold;
+  hold = p => !which(p) && before(p);
+  const now = held.filter(h => which(h.p));
+  held = held.filter(h => !which(h.p));
+  now.forEach(h => h.answer());
+  await sleep(400);
+}
+const start = () => new Promise((resolve, reject) => {
+  s.server.once('error', reject);
+  s.server.listen(0, '127.0.0.1', () => { port = s.server.address().port; resolve(); });
+});
 async function fresh() {
   await release();
   for (const c of [s.linkCache, s.backlinkCache, s.redirectCache, s.aliasCache, s.dailyLeaderboards]) c.clear();
@@ -165,6 +180,6 @@ const linkHold = title => p => p.prop === 'links' && !p.pltitles && spaced(p.tit
 
 const results = () => ({ pass, fail });
 module.exports = {
-  s, say, sleep, ok, results, start, fresh, release, holdIf, linkHold, connect, startDaily, click, board,
+  s, say, sleep, ok, results, start, fresh, release, releaseOnly, holdIf, linkHold, connect, startDaily, click, board,
   links, redirects, writes, logs, spaced, id, ORIGIN, GOAL, ALIAS, CHECK_WAIT_MS, GRACE_MS,
 };

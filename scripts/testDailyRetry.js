@@ -15,6 +15,7 @@ const Module = require('module');
 
 const argi = process.argv.indexOf('--server');
 const serverPath = path.resolve(argi >= 0 ? process.argv[argi + 1] : path.join(__dirname, '..', 'server.js'));
+process.exitCode = 1; // until the summary: ending early must not look like a pass
 const say = (...a) => process.stdout.write(a.join(' ') + '\n');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -59,7 +60,7 @@ const internals = ['addLeaderboardEntry', 'dailyLeaderboards', 'initDailyResults
 function load(suffix) {
   const src = fs.readFileSync(serverPath, 'utf8').replace(/^module\.exports = \{/m, 'module.exports = {\n' +
     internals.map(n => `  ${n}: typeof ${n} === 'undefined' ? undefined : ${n},`).join('\n'));
-  const tmp = path.join(path.dirname(serverPath), `_testDailyRetry_patched${suffix}.cjs`);
+  const tmp = path.join(path.dirname(serverPath), `_testDailyRetry_patched_${process.pid}${suffix}.cjs`);
   fs.writeFileSync(tmp, src);
   try { return require(tmp); } finally { fs.unlinkSync(tmp); }
 }
