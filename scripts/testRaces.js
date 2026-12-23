@@ -302,6 +302,69 @@ async function go(a, b, words) {
   over = await a.waitFor('game_over');
   ok('and the race ends at the next target', over?.results.find(x => x.name === 'A').path.length === 4);
 
+  say('── Two sessions with one daily id ──');
+  c = await atMiddle(20, lookupHold(ALIAS));
+  let other = await startDaily(id(20));
+  pending = click(c, ALIAS);
+  await sleep(200);
+  await other.act({ type: 'give_up_vote' });
+  await release();
+  await pending;
+  rows = await board();
+  ok(`a click still being checked beats a later surrender elsewhere (${show(rows)})`, win(rows));
+
+  await fresh();
+  holdIf(linkHold(ORIGIN));
+  c = await startDaily(id(21));
+  other = await startDaily(id(21));
+  pending = click(c, 'Middle'); // slow, so the surrender waits its turn
+  await sleep(100);
+  surrender = c.act({ type: 'give_up_vote' });
+  await sleep(100);
+  const later = click(other, GOAL); // wins, but after that surrender arrived
+  await Promise.all([pending, surrender, later]);
+  await release();
+  rows = await board();
+  ok(`a surrender counts from when it arrived (${show(rows)})`, rows.length === 1 && rows[0].won === false);
+
+  say('── Undo before the click is decided ──');
+  // Undo while the click is checked, then another click from the same page.
+  async function quickUndo(who, label, from, undone, next) {
+    s.linkCache.clear();
+    holdIf(linkHold(from));
+    const first = click(who, undone);
+    await sleep(100);
+    const undo = who.act({ type: 'navigate_undo', article: u(undone) });
+    await sleep(100);
+    await release();
+    await Promise.all([first, undo]);
+    const second = await click(who, next);
+    await sleep(100);
+    const at = who.events.filter(e => e.type === 'player_progress').at(-1);
+    ok(`${label} (${second.error || 'accepted'}, ${at?.steps} pages, ${at?.currentArticle})`,
+      second.ok && at?.steps === 2 && at.currentArticle === u(next));
+  }
+  await fresh();
+  links.set(ORIGIN, ['Middle', 'Far', GOAL]);
+  [a, b] = await room('classic', classic);
+  await quickUndo(a, 'classic', ORIGIN, 'Middle', 'Far');
+  await click(b, 'Not linked'); // refused
+  await b.act({ type: 'navigate_undo', article: 'Not_linked' });
+  const kept = await click(b, 'Middle');
+  ok('the undo of a refused click does nothing', kept.ok);
+  await fresh();
+  links.set('Start page', ['Aye', 'Eff']);
+  [a, b] = await room('tri', tri);
+  await quickUndo(a, 'tri', 'Start page', 'Aye', 'Eff');
+  await fresh();
+  const solo = await connect();
+  await solo.act({ type: 'start_single', name: 'M', mode: 'marathon' });
+  const start0 = await solo.waitFor('game_start', 8000);
+  await sleep(200);
+  const from = spaced(start0.origin || start0.pair?.origin);
+  links.set(from, ['Aye', 'Eff']);
+  await quickUndo(solo, 'marathon', from, 'Aye', 'Eff');
+
   const { pass, fail } = results();
   say(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

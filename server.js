@@ -1607,7 +1607,6 @@ function trackDailyCheck(run, promise) {
   q.busy.add(tracked);
 }
 const waitingDailyRows = () => [...dailyQueues.values()].map(q => q.done).filter(Boolean);
-
 async function dailyQueueIdle(q) {
   let released = false;
   dailyWaitsReleased.then(() => { released = true; });
@@ -1663,7 +1662,7 @@ function dailyEntry(room, path, distances, won, timeMs) {
 
 // Called from game_over sites for daily rooms. Idempotent — relies on
 // addLeaderboardEntry's first-attempt-only guard (per anonId).
-function submitDailyToLeaderboard(room, gaveUp) {
+function submitDailyToLeaderboard(room, gaveUp, at = Date.now()) {
   if (!room.daily || !room.dailyMeta || !room.dailyAnonId) return;
   if (room.dailySubmitted) return;
   room.dailySubmitted = true;
@@ -1677,7 +1676,7 @@ function submitDailyToLeaderboard(room, gaveUp) {
       entry: dailyEntry(room, rp.path, rp.distances, won,
         rp.finishTime || (room.startTime ? Date.now() - room.startTime : null)),
       records: [...rp.steps],
-      endedAt: (won && rp.steps.at(-1)?.at) || Date.now(),
+      endedAt: (won && rp.steps.at(-1)?.at) || at,
     });
   }
 }
@@ -4184,19 +4183,24 @@ async function handleAction(playerId, msg, req = null) {
   // behind the same player's previous slow click waits on top of that. Stamping
   // inside handleActionInner would bill the player for all of it.
   const arrivedAt = Date.now();
-  // Navigate needs ordering (it is the one read-modify-write on rp.path), and
+  // Navigate and its undo need ordering (they read-modify-write rp.path), and
   // so does surrendering a daily: clicks that arrived first are decided first,
   // so a winning one still wins. Everything else stays unserialized so a slow
   // action can't head-of-line block unrelated ones.
-  const daily = !!rooms.get(players.get(playerId)?.roomCode)?.daily;
-  if (msg.type === 'navigate' || (daily && (msg.type === 'give_up_vote' || msg.type === 'end_round'))) {
+  const room = rooms.get(players.get(playerId)?.roomCode);
+  const daily = !!room?.daily;
+  if (msg.type === 'navigate' || msg.type === 'navigate_undo' || (daily && (msg.type === 'give_up_vote' || msg.type === 'end_round'))) {
     const round = roundOf(playerId);
+    // A daily click counts from arrival: a loss saved meanwhile (a second tab)
+    // waits for it.
+    let done;
+    if (room?.dailyRun && msg.type === 'navigate') trackDailyCheck(room.dailyRun, new Promise(r => { done = r; }));
     return serializePerPlayer(playerId, () => {
       // Queued across a restart: it was aimed at the round before.
       const now = roundOf(playerId);
       if (now && now !== round) return { ok: false, error: 'not_started' };
       return handleActionInner(playerId, msg, req, arrivedAt);
-    });
+    }).finally(() => done?.());
   }
   return handleActionInner(playerId, msg, req, arrivedAt);
 }
@@ -5053,7 +5057,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
 
       // Check if all players voted to give up
       if (room.giveUpVotes.size >= room.players.size) {
-        finalizeGiveUp(room, player.roomCode);
+        finalizeGiveUp(room, player.roomCode, arrivedAt);
       }
       return { ok: true };
     }
@@ -5070,7 +5074,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       if (room.host !== playerId) return { ok: false, error: 'Only host can end the round' };
       if (room.mode === 'marathon') return { ok: false, error: 'Marathon ends on the timer' };
       logEvent('round_ended_by_host', { roomCode: player.roomCode, playerCount: room.players.size, voted: room.giveUpVotes.size });
-      finalizeGiveUp(room, player.roomCode);
+      finalizeGiveUp(room, player.roomCode, arrivedAt);
       return { ok: true };
     }
 
@@ -5119,7 +5123,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
 // End a started game as "gave up". Shared between the explicit give_up_vote
 // path and the disconnect path (where a leaving player can tip remaining
 // voters over the threshold).
-function finalizeGiveUp(room, roomCode) {
+function finalizeGiveUp(room, roomCode, at) {
   const results = [...room.players.entries()].map(([id, p]) => ({
     id, name: p.name, path: p.path,
     finished: p.finished, time: p.finishTime,
@@ -5127,7 +5131,7 @@ function finalizeGiveUp(room, roomCode) {
     visited: p.visited,
     distances: p.distances || [],
   }));
-  if (room.daily) submitDailyToLeaderboard(room, true);
+  if (room.daily) submitDailyToLeaderboard(room, true, at);
   broadcastToRoom(roomCode, {
     type: 'game_over',
     gaveUp: true,
