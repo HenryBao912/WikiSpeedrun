@@ -2072,11 +2072,13 @@ function normalizeArticle(name) {
 // case can be different pages: PIZZA redirects to "Pizza (disambiguation)".
 // One lookup of it answered for "Pizza" too, and every player there had their
 // real links refused for up to 24 hours.
+// Only plain spaces and a-z are folded. Two keys for one page cost a request;
+// one key for two pages gives wrong answers, and JavaScript folds more than
+// Wikipedia does: \s takes U+FEFF and tabs ("New\tYork" is an invalid title),
+// toUpperCase() changes letters Wikipedia keeps ('ß', Georgian).
 function cacheKey(lang, title) {
-  const t = (title || '').replace(/[_\s]+/g, ' ').trim();
-  const first = t.charAt(0).toUpperCase();
-  // 'ß' upper-cases to two letters; Wikipedia leaves it alone.
-  return `${lang || DEFAULT_LANG}:${first.length === 1 ? first + t.slice(1) : t}`;
+  const t = (title || '').replace(/[_ ]+/g, ' ').replace(/^ | $/g, '');
+  return `${lang || DEFAULT_LANG}:${t.replace(/^[a-z]/, c => c.toUpperCase())}`;
 }
 
 // Link sets hold normalizeArticle() keys, which are lower case, but Wikipedia
@@ -2095,56 +2097,67 @@ function cacheKey(lang, title) {
 // added ~470 MB, a 64-title sample ~70 MB (and it ran out: once its 64 were
 // cached the distance check had nothing left to fetch), the joined string
 // ~50 MB at the real share. Prod ran at ~240 MB for the whole process.
-// The first spelling seen wins when two map to one key ("Cinema Of The
-// United States" is a redirect to "Cinema of the United States"); fetches
-// follow redirects (getPageLinks) or skip them (hop2), so either one works.
+// When a page lists two spellings of one key, both are kept: they can be
+// different pages (PIZZA and Pizza), and with only the first one the distance
+// check missed every path through the other.
 function naiveWikiTitle(norm) {
   const t = norm.replace(/ /g, '_');
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
-// Add a title from a Wikipedia answer. `pending` collects the exceptions
-// while a fetch runs; finishWikiTitles joins them once (repeated string
-// concatenation would build a rope node per title).
+// Add a title from a Wikipedia answer. `pending` (a Map: key -> spellings)
+// collects the exceptions while a fetch runs; finishWikiTitles joins them once
+// (repeated string concatenation would build a rope node per title).
 function addWikiTitle(set, rawTitle, pending) {
   const norm = normalizeArticle(rawTitle);
-  if (set.has(norm)) return;
-  set.add(norm);
   const title = rawTitle.replace(/ /g, '_');
-  if (title !== naiveWikiTitle(norm)) pending.push(title);
+  const naive = naiveWikiTitle(norm);
+  if (!set.has(norm)) {
+    set.add(norm);
+    if (title !== naive) pending.set(norm, [title]);
+    return;
+  }
+  // A key that isn't in `pending` was added as its naive title.
+  const known = pending.get(norm) || [naive];
+  if (!known.includes(title)) pending.set(norm, [...known, title]);
 }
 function finishWikiTitles(set, pending) {
-  if (pending.length) set.wikiCase = set.wikiCase ? `${set.wikiCase}\n${pending.join('\n')}` : pending.join('\n');
+  if (!pending.size) return;
+  const added = [...pending.values()].flat().join('\n');
+  set.wikiCase = set.wikiCase ? `${set.wikiCase}\n${added}` : added;
 }
 // One title added after the fetch (isLegalMove's cache repair).
 function rememberWikiTitle(set, rawTitle) {
-  const pending = [];
+  if (set.has(normalizeArticle(rawTitle))) return; // another click repaired it
+  const pending = new Map();
   addWikiTitle(set, rawTitle, pending);
   finishWikiTitles(set, pending);
 }
-// Returns a function from a set member (a lower-case key) to its real title.
-// A key with no stored spelling is its naive title.
+// Returns a function from a set member (a lower-case key) to its real titles:
+// one, or more when the page lists several spellings. A key with no stored
+// spelling is its naive title.
 function wikiTitlesOf(set) {
   const real = new Map();
   if (set.wikiCase) {
     for (const t of set.wikiCase.split('\n')) {
       const k = normalizeArticle(t);
-      if (!real.has(k)) real.set(k, t);
+      if (real.has(k)) real.get(k).push(t); else real.set(k, [t]);
     }
   }
-  return k => real.get(k) || naiveWikiTitle(k);
+  return k => real.get(k) || [naiveWikiTitle(k)];
 }
 // Up to n real titles of set members that pass `keep(key, title)`, in random
 // order, drawn from the whole set.
 function sampleWikiTitles(set, n, keep = () => true) {
   if (!set || !(n > 0)) return [];
-  const titleOf = wikiTitlesOf(set);
+  const titlesOf = wikiTitlesOf(set);
   const keys = [...set];
   const out = [];
   for (let i = 0; i < keys.length && out.length < n; i++) {
     const j = i + Math.floor(Math.random() * (keys.length - i));
     [keys[i], keys[j]] = [keys[j], keys[i]];
-    const title = titleOf(keys[i]);
-    if (keep(keys[i], title)) out.push(title);
+    for (const title of titlesOf(keys[i])) {
+      if (out.length < n && keep(keys[i], title)) out.push(title);
+    }
   }
   return out;
 }
@@ -2202,6 +2215,7 @@ function cacheGet(cache, key) {
 }
 
 function cacheSet(cache, key, value, ttlMs = CACHE_TTL_MS) {
+  cache.delete(key); // a renewed entry needs no new slot, and becomes the newest
   if (cache.size >= CACHE_MAX) {
     // Evict oldest (first) key — Map iterates insertion order
     const firstKey = cache.keys().next().value;
@@ -2544,7 +2558,7 @@ async function getPageLinks(title, lang = DEFAULT_LANG) {
     const c2 = cacheGet(linkCache, key);
     if (c2) return c2;
     const links = new Set();
-    const pending = [];
+    const pending = new Map();
     let landed = null; // the page that answered: the target, for a redirect
     let plcontinue = null;
     let completed = false;
@@ -2572,9 +2586,11 @@ async function getPageLinks(title, lang = DEFAULT_LANG) {
     // silently hide a direct link to destination from distance checks forever.
     if (completed) {
       cacheSet(linkCache, key, links);
-      // The next click is checked from the page a redirect led to.
+      // A case-variant redirect ("United states") answers for its page too, as
+      // it did when both had one key. Not every redirect: each entry takes a
+      // slot, and a cache near CACHE_MAX would then drop pages it could hold.
       const landedKey = cacheKey(lang, landed || title);
-      if (landedKey !== key) cacheSet(linkCache, landedKey, links);
+      if (landedKey !== key && normalizeArticle(landed) === normalizeArticle(title)) cacheSet(linkCache, landedKey, links);
     }
     return links;
   });
@@ -2601,7 +2617,7 @@ async function getBacklinks(title, limit = 500, lang = DEFAULT_LANG) {
     const c2 = cacheGet(backlinkCache, key);
     if (backlinksCover(c2, limit)) return c2;
     const links = new Set();
-    const pending = [];
+    const pending = new Map();
     let blcontinue = null;
     let completed = false;
     try {
@@ -2802,12 +2818,12 @@ async function computeDistance(currentArticle, destination, destData, lang = DEF
   // Check outgoing links' outgoing links against hop1 (destination's backlinks).
   // Use cached links when available (free), only fetch uncached ones.
   // Check every already-cached link first, then fetch up to 20 uncached ones.
-  const titleOf = wikiTitlesOf(outLinks);
+  const titlesOf = wikiTitlesOf(outLinks);
   for (const link of outLinks) {
-    const entry = linkCache.get(cacheKey(lang, titleOf(link)));
-    const middleLinks = entry ? entry.value : null;
-    if (middleLinks) {
-      for (const l of middleLinks) {
+    for (const title of titlesOf(link)) {
+      const entry = linkCache.get(cacheKey(lang, title));
+      if (!entry) continue;
+      for (const l of entry.value) {
         if (destData.hop1.has(l)) return 3;
       }
     }

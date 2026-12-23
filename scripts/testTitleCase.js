@@ -174,7 +174,7 @@ const wrongCaseBacklinks = () => fake.requests.filter(r => r.kind === 'backlinks
     JSON.stringify(all) === JSON.stringify(['Apple_Inc.', 'Cinema_of_the_United_States', 'Nazi_Germany', 'Spain']));
   const picked = s.sampleWikiTitles(startLinks, 2, k => k !== 'spain');
   ok(`sampleWikiTitles honors n and keep (${JSON.stringify(picked)})`, picked.length === 2 && !picked.includes('Spain'));
-  const big = new Set(); const pend = [];
+  const big = new Set(); const pend = new Map();
   for (let i = 0; i < 1000; i++) s.addWikiTitle(big, `Some Title ${i}`, pend);
   s.finishWikiTitles(big, pend);
   const seen = new Set();
