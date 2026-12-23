@@ -1,5 +1,6 @@
 const http = require('http');
 const https = require('https');
+const net = require('net');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -36,6 +37,18 @@ const ACTION_REFILL_PER_SEC = 10;
 // real load is nowhere near this — and reconnects are always allowed through so
 // a live player is never bounced when we're near the cap.
 const MAX_SSE_CONNECTIONS = 5000;
+// And per address (see ipLimitKey), so one address can't take all of those
+// places. High on purpose: a school shares one address, a room holds 30, so
+// several full classes with spare tabs must fit.
+const MAX_SSE_PER_IP = Number(process.env.MAX_SSE_PER_IP) || 200; // env override for tests
+// Counted from the player records themselves (grace period included), so there
+// is no second counter to drift. At most 5000 entries, only on a new session.
+function sseSessionsFor(key) {
+  let n = 0;
+  for (const p of players.values()) if (p.ipKey === key) n++;
+  return n;
+}
+let sseIpCapLoggedAt = 0;
 function allowAction(playerId) {
   const now = Date.now();
   let b = actionBuckets.get(playerId);
@@ -545,8 +558,8 @@ function underPageviewDailyCap(ip) {
 // from up to 12% of sampled sessions (8% of loads, mostly fast players and
 // shared IPs); burst 40 at 30/min, ~3%. Its own bounded Map, so perf reports
 // never spend a visitor's /pageview budget. Global: per-IP limits can't bound
-// total volume (many sources, or forged leftmost X-Forwarded-For hops, each get
-// a fresh bucket), so the endpoint is capped at 30 lines/min (~43k/day at most)
+// total volume (many sources each get a fresh bucket, and an unknown address
+// gets none), so the endpoint is capped at 30 lines/min (~43k/day at most)
 // whatever the source; the 120 burst absorbs a few sampled sessions peaking at
 // once. Expected traffic is ~3k article_load lines/day (~2/min) next to ~18k
 // app log lines/day.
@@ -579,19 +592,7 @@ function flushPerfDrops() {
   perfDrops.global_limited = 0;
   perfDrops.since = now;
 }
-function takeToken(b, max, refillPerSec) {
-  const now = Date.now();
-  // Clamped like allowAction: a backwards wall-clock step must not drain tokens.
-  b.tokens = Math.min(max, b.tokens + (Math.max(0, now - b.last) / 1000) * refillPerSec);
-  b.last = now;
-  if (b.tokens < 1) return false;
-  b.tokens -= 1;
-  return true;
-}
-function allowPerf(ip) {
-  // The key can come from X-Forwarded-For (up to ~16KB of header); a real IP
-  // fits in 45 chars, so cap it to keep the 5000-entry Map small.
-  const key = String(ip).slice(0, 64);
+function allowPerf(key) {
   let b = perfBuckets.get(key);
   if (!b) {
     if (perfBuckets.size > 5000) { const o = perfBuckets.keys().next().value; if (o !== undefined) perfBuckets.delete(o); }
@@ -606,6 +607,25 @@ function allowPerfGlobal() {
   if (takeToken(perfGlobalBucket, PERF_GLOBAL_MAX, PERF_GLOBAL_REFILL_PER_SEC)) return true;
   perfDrops.global_limited++;
   return false;
+}
+
+// Global caps on what /pageview and /clientlog record: per-IP limits can't
+// bound the total. A token is spent only on a request that would be recorded,
+// so bots and junk can't use up the budget. Drops are counted and logged like
+// perfDrops above.
+const pageviewGlobal = { event: 'page_view_dropped', max: 300, perSec: 3, tokens: 300, last: Date.now(), dropped: 0, since: Date.now() };
+const clientLogGlobal = { event: 'client_error_dropped', max: 30, perSec: 0.5, tokens: 30, last: Date.now(), dropped: 0, since: Date.now() };
+function allowGlobal(cap) {
+  if (takeToken(cap, cap.max, cap.perSec)) return true;
+  cap.dropped++;
+  return false;
+}
+function flushGlobalDrops(cap) {
+  const now = Date.now();
+  if (now - cap.since < PERF_DROP_WINDOW_MS) return;
+  if (cap.dropped) logEvent(cap.event, { global_limited: cap.dropped, since: new Date(cap.since).toISOString() });
+  cap.dropped = 0;
+  cap.since = now;
 }
 
 // One /perf report, validated field by field. Every value is client-supplied on
@@ -1329,21 +1349,64 @@ function countryFromHeaders(req) {
   return /^[A-Z]{2}$/.test(code) ? code : null;
 }
 
+// Addresses that can be a visitor's. Private, loopback, link-local, CGNAT and
+// ULA can only be a proxy in front of us: keyed on one of those, every player
+// would share one per-IP budget. For IPv6 only global unicast counts.
+const NON_PUBLIC_V4 = new net.BlockList();
+for (const [addr, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
+  ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16], ['224.0.0.0', 3]]) {
+  NON_PUBLIC_V4.addSubnet(addr, bits, 'ipv4');
+}
+const PUBLIC_V6 = new net.BlockList();
+PUBLIC_V6.addSubnet('2000::', 3, 'ipv6');
+
+// The eight groups of a valid IPv6 address, as numbers.
+function ipv6Groups(ip) {
+  // URL gives the canonical text: lower-case hex, no dotted tail, one '::'.
+  const [head, tail] = new URL(`http://[${ip.split('%')[0]}]`).hostname.slice(1, -1).split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const gap = tail === undefined ? [] : Array(8 - h.length - t.length).fill('0');
+  return [...h, ...gap, ...t].map(g => parseInt(g, 16));
+}
+
+function publicIp(value) {
+  let ip = String(value || '').trim();
+  const family = net.isIP(ip);
+  if (!family) return null;
+  if (family === 6) {
+    const g = ipv6Groups(ip);
+    if (!(g.slice(0, 5).every(x => x === 0) && g[5] === 0xffff)) {
+      return PUBLIC_V6.check(ip.split('%')[0], 'ipv6') ? ip : null;
+    }
+    ip = `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`; // ::ffff:1.2.3.4
+  }
+  return NON_PUBLIC_V4.check(ip, 'ipv4') ? null : ip;
+}
+
+// The visitor's address, or null when we can't tell. Railway sets X-Real-IP.
+// X-Forwarded-For is not read at all: a client can write what it likes there.
+// Null means every per-IP limit is skipped (the global caps still apply).
+let clientIpUnknownLogged = false;
 function clientIpFromReq(req) {
-  // Standard proxy chain: x-forwarded-for is comma-separated, leftmost is original client.
-  const xff = (req.headers['x-forwarded-for'] || '').toString();
-  // Capped: the header can carry ~16KB, and this value keys every per-IP Map
-  // (rate limits, the 50k-entry page-view cap). A real address fits in 45 chars.
-  if (xff) return xff.split(',')[0].trim().slice(0, 64);
-  return req.socket?.remoteAddress || null;
+  const ip = publicIp(req.headers['x-real-ip']) || publicIp(req.socket?.remoteAddress);
+  if (!ip && !clientIpUnknownLogged && process.env.RAILWAY_ENVIRONMENT) {
+    clientIpUnknownLogged = true;
+    logEvent('client_ip_unknown', {});
+  }
+  return ip;
+}
+
+// What the per-IP limits count by. IPv6: the /64, since one host usually has a
+// whole /64 of addresses to pick from.
+function ipLimitKey(req) {
+  const ip = clientIpFromReq(req);
+  if (!ip || net.isIP(ip) === 4) return ip;
+  return ipv6Groups(ip).slice(0, 4).map(g => g.toString(16)).join(':') + '::/64';
 }
 
 async function lookupCountryByIp(ip) {
   if (!ip) return null;
-  // Skip private / loopback ranges (common in local dev) — no point geolocating.
-  if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('172.')) {
-    return null;
-  }
   if (ipCountryCache.has(ip)) return ipCountryCache.get(ip);
   try {
     const ctrl = new AbortController();
@@ -4908,7 +4971,10 @@ function readBeaconBody(req, max) {
 // deadline unchecked). Per IP: burst 10, then 1/s. Globally: burst 20, then 5/s.
 const validateDestBuckets = new Map(); // ip -> { tokens, last }
 const _validateDestGlobal = { tokens: 20, last: 0 };
-function takeToken(b, max, perSec, now) {
+// The one token bucket for these limits. Keep one definition: a second one of
+// the same name silently replaces it. Callers may leave `now` out.
+function takeToken(b, max, perSec, now = Date.now()) {
+  // Clamped like allowAction: a backwards wall-clock step must not drain tokens.
   if (!b.last) b.last = now;
   b.tokens = Math.min(max, b.tokens + (Math.max(0, now - b.last) / 1000) * perSec);
   b.last = now;
@@ -4918,6 +4984,7 @@ function takeToken(b, max, perSec, now) {
 }
 function allowValidateDest(ip) {
   const now = Date.now();
+  if (!ip) return takeToken(_validateDestGlobal, 20, 5, now); // unknown address
   let b = validateDestBuckets.get(ip);
   if (!b) {
     if (validateDestBuckets.size > 5000) { const o = validateDestBuckets.keys().next().value; if (o !== undefined) validateDestBuckets.delete(o); }
@@ -5017,14 +5084,19 @@ const server = http.createServer(async (req, res) => {
   // spot, dependency-free. Per-IP rate-limited, noise-filtered, size-capped, and
   // it never errors back (a logging endpoint must not become a failure source).
   if (parsed.pathname === '/clientlog' && req.method === 'POST') {
-    if (!allowClientLog(clientIpFromReq(req))) { res.writeHead(429); res.end(); return; }
+    flushGlobalDrops(clientLogGlobal);
+    const ipKey = ipLimitKey(req);
+    if (ipKey && !allowClientLog(ipKey)) { res.writeHead(429); res.end(); return; }
+    let status = 204;
     try {
       // readBody allowed 1 MB per request.
       const raw = await readBeaconBody(req, CLIENTLOG_MAX_BODY);
       if (raw === null) res.setHeader('Connection', 'close');
       const data = JSON.parse(raw);
       const message = String(data.message || '').slice(0, 300);
-      if (!isNoiseClientError(message)) {
+      if (!isNoiseClientError(message) && !allowGlobal(clientLogGlobal)) {
+        status = 429;
+      } else if (!isNoiseClientError(message)) {
         const kind = data.kind === 'client_unhandledrejection' ? 'client_unhandledrejection' : 'client_error';
         const info = {
           message,
@@ -5040,7 +5112,7 @@ const server = http.createServer(async (req, res) => {
           `${info.message}\n${info.stack || ''}\n@ ${info.path || '?'} · ${info.ua}`);
       }
     } catch (_) { /* malformed report — ignore, never error a logging endpoint */ }
-    res.writeHead(204);
+    res.writeHead(status);
     res.end();
     return;
   }
@@ -5051,10 +5123,12 @@ const server = http.createServer(async (req, res) => {
   // 'visit'. Public + unauthenticated: per-IP rate-limited, validated, and it
   // never errors back (a logging endpoint must not become a failure source).
   if (parsed.pathname === '/pageview' && req.method === 'POST') {
-    if (!allowPageview(clientIpFromReq(req))) { res.writeHead(429); res.end(); return; }
+    flushGlobalDrops(pageviewGlobal);
+    const ipKey = ipLimitKey(req);
+    if (ipKey && !allowPageview(ipKey)) { res.writeHead(429); res.end(); return; }
     // Accept the beacon but don't record bots — keeps the headcount human.
     if (isBotUA(req.headers['user-agent'])) { res.writeHead(204); res.end(); return; }
-    if (!underPageviewDailyCap(clientIpFromReq(req))) { res.writeHead(204); res.end(); return; }
+    if (ipKey && !underPageviewDailyCap(ipKey)) { res.writeHead(204); res.end(); return; }
     try {
       const raw = await readBeaconBody(req, BEACON_MAX_BODY);
       if (raw === null) res.setHeader('Connection', 'close');
@@ -5072,8 +5146,11 @@ const server = http.createServer(async (req, res) => {
       if (ref) pvMeta.ref = ref;
       if (src) pvMeta.src = src;
       // Each self-gates on its own id; recordEvent needs a vid, sendGA4 a clientId.
-      recordEvent('page_view', { visitorId, meta: Object.keys(pvMeta).length ? pvMeta : null });
-      sendGA4({ clientId: gaClientId, name: 'page_view', params: {} });
+      // Over the global cap: still 204, just not recorded.
+      if ((visitorId || gaClientId) && allowGlobal(pageviewGlobal)) {
+        recordEvent('page_view', { visitorId, meta: Object.keys(pvMeta).length ? pvMeta : null });
+        sendGA4({ clientId: gaClientId, name: 'page_view', params: {} });
+      }
     } catch (_) { /* malformed — ignore, never error a logging endpoint */ }
     res.writeHead(204);
     res.end();
@@ -5090,7 +5167,8 @@ const server = http.createServer(async (req, res) => {
   if (parsed.pathname === '/perf' && req.method === 'POST') {
     try {
       flushPerfDrops();
-      if (!isBotUA(req.headers['user-agent']) && allowPerf(clientIpFromReq(req))) {
+      const ipKey = ipLimitKey(req);
+      if (!isBotUA(req.headers['user-agent']) && (!ipKey || allowPerf(ipKey))) {
         const body = await readBeaconBody(req, PERF_MAX_BODY);
         if (body === null) res.setHeader('Connection', 'close');
         const entry = body === null ? null : sanitizeArticleLoad(JSON.parse(body));
@@ -5114,7 +5192,7 @@ const server = http.createServer(async (req, res) => {
     // Over the limit: ok:false. The client shows no warning and does not
     // cache the reply (it caches only ok:true), so a real player is never
     // blocked and the next keystroke asks again.
-    if (!allowValidateDest(clientIpFromReq(req))) {
+    if (!allowValidateDest(ipLimitKey(req))) {
       res.writeHead(429, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '1' });
       res.end(JSON.stringify({ ok: false, error: 'rate_limited' }));
       return;
@@ -5347,6 +5425,16 @@ const server = http.createServer(async (req, res) => {
       res.end('Server at capacity — please try again shortly.');
       return;
     }
+    const ipKey = ipLimitKey(req);
+    if (!isGenuineReconnect && ipKey && sseSessionsFor(ipKey) >= MAX_SSE_PER_IP) {
+      if (Date.now() - sseIpCapLoggedAt >= 60_000) {
+        sseIpCapLoggedAt = Date.now();
+        logEvent('sse_ip_capped', { max: MAX_SSE_PER_IP });
+      }
+      res.writeHead(503, { 'Content-Type': 'text/plain', 'Retry-After': '10' });
+      res.end('Server at capacity — please try again shortly.');
+      return;
+    }
     if (!isGenuineReconnect && existing) {
       // Known playerId without the matching secret — do NOT touch the real
       // owner's record. Start a brand-new session instead.
@@ -5414,7 +5502,7 @@ const server = http.createServer(async (req, res) => {
       console.log(`SSE reconnected: ${playerId.slice(0, 8)} (room: ${existing.roomCode || 'none'}, mode: ${pendingTid ? 'grace' : 'proactive'})`);
       logEvent('sse_reconnect', { playerId, roomCode: existing.roomCode || null, mode: pendingTid ? 'grace' : 'proactive', totalConnected: players.size });
     } else {
-      players.set(playerId, { res, roomCode: null, name: null, csrfToken: newCsrfToken, reconnectToken: newReconnectToken, connectedAt, visitorId, gaClientId });
+      players.set(playerId, { res, roomCode: null, name: null, csrfToken: newCsrfToken, reconnectToken: newReconnectToken, connectedAt, visitorId, gaClientId, ipKey });
       console.log(`SSE connected: ${playerId.slice(0, 8)} (total: ${players.size})`);
       logEvent('sse_connect', { playerId, totalConnected: players.size });
       // A fresh player record = a new session = one 'visit'. Source of truth in
