@@ -788,17 +788,18 @@ const INDEX_HTML_PATH = path.join(__dirname, 'index.html');
 // under the main search result (single-URL SPAs never get them). The client
 // reads location.pathname on boot and opens the matching screen, so these
 // deep-link for users too. Copy is tuned per intent; every description
-// carries the "No signup · no downloads · no ads" hook.
+// ends with the "No signup · no ads" hook.
 // Apostrophes are typographic (’, U+2019), never ASCII ': Google's snippet
 // pipeline escaped the plain one and showed "today&#39;s" literally in results.
 // BASE_DESC must stay byte-identical to index.html's meta copy (split/join below).
-// The home <title> (the browser tab, and Google's headline) is the brand plus
-// "Wikipedia Racing Game" so it matches the "wikipedia game/race" searches;
+// The home <title> (the browser tab, and Google's headline) starts with
+// "Wikipedia Speedrun Game": the search with the most impressions and one of
+// the lowest click rates (83K, 0.9%, Sep-Nov 2026). The brand comes last;
 // BASE_TITLE is the og:/twitter: share title. Each route swaps its own title
 // into all three.
-const HOME_TITLE = 'WikiSpeedrun – Wikipedia Racing Game';
+const HOME_TITLE = 'Wikipedia Speedrun Game: Play Free Online | WikiSpeedrun';
 const BASE_TITLE = 'WikiSpeedrun — Free Multiplayer Wikipedia Racing Game';
-const BASE_DESC = "No signup · no downloads · no ads. Race friends from one Wikipedia article to another, or play solo and take on today’s Daily Challenge.";
+const BASE_DESC = "Start on one Wikipedia article and reach another using only the links. Race friends live, play solo, or try today’s Daily Challenge. No signup, no ads.";
 const PAGE_ROUTES = {
   '/': null, // base document, no rewrites
   '/daily-challenge': {
