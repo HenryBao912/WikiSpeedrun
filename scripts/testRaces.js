@@ -1,0 +1,202 @@
+#!/usr/bin/env node
+// Clicks against everything that can happen while they are being checked —
+// run: node scripts/testRaces.js. No network (see wikiTestKit.js). ~30s.
+//
+// Give up, leave, undo, play again, another player winning, and tri targets
+// found out of order.
+//
+// --server <path/to/server.js> runs against another copy (next to index.html).
+
+const { s, say, sleep, ok, results, start, fresh, release, holdIf, linkHold, connect, startDaily, click, board,
+  links, redirects, logs, spaced, id, ORIGIN, GOAL, ALIAS, GRACE_MS } = require('./wikiTestKit');
+
+const lookupHold = title => p => (!p.list && !p.prop && spaced(p.titles) === title) || p.prop === 'redirects';
+const win = rows => rows.length === 1 && rows[0].won === true;
+const show = rows => JSON.stringify(rows.map(r => [r.won, r.steps]));
+const overs = c => c.events.filter(e => e.type === 'game_over');
+const u = t => t.replace(/ /g, '_');
+
+// A daily at "Middle", one click from the goal by way of a redirect.
+async function atMiddle(n, hold) {
+  await fresh();
+  holdIf(hold);
+  const c = await startDaily(id(n));
+  await click(c, 'Middle');
+  return c;
+}
+// Two players in one room, round on.
+async function room(mode, words) {
+  const a = await connect(), b = await connect();
+  const made = await a.act({ type: 'create_room', name: 'A' });
+  await b.act({ type: 'join_room', name: 'B', code: made.code });
+  await a.act({ type: 'set_mode', mode });
+  await go(a, b, words);
+  return [a, b];
+}
+async function go(a, b, words) {
+  a.events.length = 1; b.events.length = 1; // keep 'connected'
+  await a.act({ type: 'start_game', ...words });
+  if (!await a.waitFor('game_start')) throw new Error('no game_start');
+  await sleep(150);
+}
+
+(async () => {
+  await start();
+  links.set(ORIGIN, ['Middle', GOAL]);
+  links.set('Middle', ['Far', ALIAS, GOAL]);
+  redirects.set(ALIAS, GOAL);
+  redirects.set('Alias middle', 'Middle');
+
+  say('── Give up while the click is still being checked ──');
+  let c = await atMiddle(1, lookupHold(ALIAS));
+  let pending = click(c, ALIAS);
+  await sleep(300);
+  await c.act({ type: 'give_up_vote' });
+  ok('during the win check: no loss is saved', (await board()).length === 0);
+  await release();
+  await pending;
+  let rows = await board();
+  ok(`the board has the win (${show(rows)})`, win(rows) && rows[0].steps === 2);
+  let fix = overs(c).at(-1);
+  ok('and the player is told', overs(c).length === 2 && fix.corrected === true && !fix.gaveUp && fix.results[0].finished);
+
+  await fresh();
+  holdIf(linkHold(ORIGIN));
+  c = await startDaily(id(2));
+  pending = click(c, GOAL);
+  await sleep(300);
+  await c.act({ type: 'give_up_vote' });
+  ok('during the legality check: no loss is saved', (await board()).length === 0);
+  await release();
+  await pending;
+  rows = await board();
+  ok(`the board has the win (${show(rows)})`, win(rows) && rows[0].steps === 1);
+  ok('and the player is told', overs(c).at(-1).corrected === true && overs(c).at(-1).results[0].path.length === 2);
+
+  say('── Leaving gives the same row as staying ──');
+  const row = async (n, giveUp, leave) => {
+    const p = await atMiddle(n, lookupHold(ALIAS));
+    await click(p, ALIAS);
+    if (giveUp) await p.act({ type: 'give_up_vote' });
+    if (leave) { p.close(); await sleep(GRACE_MS + 300); }
+    await release();
+    const r = await board();
+    p.close();
+    return r.map(e => ({ won: e.won, steps: e.steps, path: e.path }));
+  };
+  const stayed = await row(3, false, false);
+  ok(`stayed: a win (${show(stayed)})`, win(stayed));
+  const left = await row(4, false, true);
+  ok(`left before the lookup ended: the same (${show(left)})`, JSON.stringify(left) === JSON.stringify(stayed));
+  const gaveUpAndLeft = await row(5, true, true);
+  ok(`gave up and left: the same (${show(gaveUpAndLeft)})`, JSON.stringify(gaveUpAndLeft) === JSON.stringify(stayed));
+  c = await atMiddle(6, lookupHold(ALIAS));
+  await click(c, ALIAS);
+  await c.act({ type: 'give_up_vote' });
+  await c.act({ type: 'back_to_lobby' });
+  await c.act({ type: 'play_again' });
+  await release();
+  rows = await board();
+  ok(`back to the lobby and play again while pending: still the win (${show(rows)})`, win(rows) && overs(c).length === 1);
+
+  say('── Undo ──');
+  c = await atMiddle(7, lookupHold(ALIAS));
+  await click(c, ALIAS);
+  await c.act({ type: 'navigate_undo', article: u(ALIAS) });
+  await sleep(500);
+  const again = Date.now();
+  await click(c, ALIAS);
+  await release();
+  let over = await c.waitFor('game_over');
+  ok(`the same link again is timed at the second click (${over?.results[0].time} ms)`, over?.results[0].time > 3000 && over.results[0].time < Date.now() - again + 4000 && over.results[0].path.length === 3);
+  await fresh();
+  holdIf(linkHold(ORIGIN));
+  c = await startDaily(id(8));
+  await click(c, 'Not linked');
+  await c.act({ type: 'navigate_undo', article: 'Not_linked' });
+  await click(c, GOAL);
+  await release();
+  rows = await board();
+  ok(`an illegal verdict after the undo does not void the run (${show(rows)})`, win(rows) && !logs.some(l => l.event === 'daily_result_voided'));
+
+  say('── One deadline, cached answers ──');
+  c = await atMiddle(9, () => false);
+  await click(c, ALIAS); // the lookup's answer is now cached
+  await fresh();
+  holdIf(() => false);
+  c = await startDaily(id(10));
+  await click(c, 'Middle');
+  await sleep(200);
+  s.linkCache.clear();
+  holdIf(linkHold('Middle'));
+  const cached = await click(c, ALIAS);
+  ok(`a cached redirect wins at once with no time left (${cached.ms} ms)`, cached.ms < 3300 && !!await c.waitFor('game_over', 100));
+
+  const classic = { origin: u(ORIGIN), destination: u(GOAL) };
+  say('── Two players in one room ──');
+  await fresh();
+  let [a, b] = await room('classic', classic);
+  await click(a, 'Middle');
+  holdIf(lookupHold(ALIAS));
+  await click(a, ALIAS);
+  await click(b, GOAL);
+  over = await b.waitFor('game_over');
+  await release();
+  ok('a late redirect after the other player won changes nothing', over?.winner === 'B' && overs(a).length === 1 && overs(b).length === 1);
+
+  say('── Play again during a pending check ──');
+  await go(a, b, classic);
+  holdIf(lookupHold('Alias middle'));
+  pending = click(a, 'Alias middle'); // legal, once the lookup answers
+  await sleep(200);
+  await click(b, GOAL);
+  await b.waitFor('game_over');
+  await a.act({ type: 'play_again' });
+  await go(a, b, classic);
+  await release();
+  const answer = await pending;
+  await a.act({ type: 'give_up_vote' });
+  await b.act({ type: 'give_up_vote' });
+  over = await a.waitFor('game_over');
+  const mine = over?.results.find(r => r.name === 'A');
+  ok(`the old click does not land in the new round (${answer.error}, ${mine?.path.length} page)`, mine?.path.length === 1 && answer.ok === false);
+
+  say('── Tri: a target found late ──');
+  const [BEE, CEE, AB] = ['Bee', 'Cee', 'Alias bee'];
+  redirects.set(AB, BEE);
+  links.set('Start page', ['Aye']);
+  links.set('Aye', [AB]);
+  links.set(AB, [CEE]);
+  links.set(BEE, [CEE]);
+  links.set(CEE, ['Dee']);
+  const tri = { targets: ['Start_page', BEE, CEE] };
+  await fresh();
+  [a, b] = await room('tri', tri);
+  await click(a, 'Aye');
+  holdIf(lookupHold(AB));
+  await click(a, AB);
+  await sleep(100);
+  await click(a, CEE); // reached after Bee, known before it
+  await click(a, 'Dee');
+  await release();
+  over = await a.waitFor('game_over');
+  let r = over?.results.find(x => x.name === 'A');
+  ok(`the win is at the last target's step (${r?.path.join(' > ')})`, r?.path.join() === `Start_page,Aye,Alias_bee,Cee`);
+  ok(`visited is in path order (${r?.visited.join()})`, r?.visited.join() === 'Start_page,Bee,Cee');
+  ok(`timed at that click (${r?.time} ms)`, r?.time > 3000);
+  await fresh();
+  [a, b] = await room('tri', tri);
+  await click(a, 'Aye');
+  holdIf(lookupHold(AB));
+  await click(a, AB);
+  await release();
+  const hit = a.events.find(e => e.type === 'checkpoint_reached');
+  ok(`a late target that completes nothing is a checkpoint (${hit?.visited.join()})`, hit?.article === BEE && hit.visited.join() === 'Start_page,Bee' && overs(a).length === 0);
+  await click(a, CEE);
+  over = await a.waitFor('game_over');
+  ok('and the race ends at the next target', over?.results.find(x => x.name === 'A').path.length === 4);
+
+  const { pass, fail } = results();
+  say(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { say('❌ crashed:', e.stack || e); process.exit(2); });

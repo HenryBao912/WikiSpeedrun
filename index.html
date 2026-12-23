@@ -5642,8 +5642,14 @@ async function startDailyFromHome(btn) {
 
 // Called from game_over handler when msg.daily=true. Idempotent (dedupe via
 // dailyResultRecorded flag) since some game-end paths can fire twice.
+// msg.corrected: a win the server confirmed after a give up; it replaces the
+// stored loss of the same day.
 function recordDailyResult(msg) {
-  if (!msg.daily || !msg.dailyMeta || dailyResultRecorded) return null;
+  if (!msg.daily || !msg.dailyMeta || (dailyResultRecorded && !msg.corrected)) return null;
+  if (msg.corrected) {
+    const stored = loadDailyState().todayResult;
+    if (!stored || stored.date !== msg.dailyMeta.date || stored.won) return null;
+  }
   const meta = msg.dailyMeta;
   const myR = msg.results?.find(r => r.id === myPlayerId) || msg.results?.[0] || {};
   const distances = (myR.distances || []).filter(d => d != null && Number.isFinite(d));
@@ -7341,6 +7347,11 @@ function handleServerMessage(msg) {
       break;
 
     case 'game_over':
+      if (msg.corrected) {
+        // Redraw only if the stored loss changed and its screen is still up.
+        if (recordDailyResult(msg) && document.getElementById('results').classList.contains('active')) showResults(msg);
+        break;
+      }
       // A resend after a reconnect: skip if the results are already showing,
       // or if we are past them (lobby/home); it is for the player who was
       // still on the game screen when the round ended without them hearing.

@@ -1582,25 +1582,89 @@ function getLeaderboard(date, limit = LEADERBOARD_MAX_ROWS) {
   return sortLeaderboard(dailyLeaderboards.get(date) || []).slice(0, limit);
 }
 
-// A daily click check or win check can outlast the reply to the player (see
-// 'navigate'). The board is public, so the run's row waits for them. A run is
-// { pending: Set of promises, illegal, win }, one per start_daily.
+// A daily click check or win check can outlast the reply to the player, and
+// the round (see 'navigate'). The board is public, so rows wait until nothing
+// is being checked for that (date, id); then the attempt that ended first
+// goes in first, so it stays first attempt only.
 const DAILY_CHECK_WAIT_MS = 60_000; // then accept: the checks fail open anyway
-const pendingDailyRows = new Map(); // "date|anonId" -> promise of the row
+const dailyQueues = new Map(); // "date|anonId" -> { busy, rows, done }
 let releaseDailyWaits; // shutdown: add the waiting rows now
 const dailyWaitsReleased = new Promise(r => { releaseDailyWaits = r; });
 
+function dailyQueue(key) {
+  let q = dailyQueues.get(key);
+  if (!q) dailyQueues.set(key, q = { busy: new Set(), rows: [], done: null });
+  return q;
+}
+function dropIdleDailyQueue(key, q) {
+  if (!q.busy.size && !q.rows.length && !q.done && dailyQueues.get(key) === q) dailyQueues.delete(key);
+}
+// Hold the rows of `run`'s player until `promise` settles.
 function trackDailyCheck(run, promise) {
-  if (!run) return;
+  const q = dailyQueue(run.key);
   const tracked = promise.catch(e => logEvent('daily_check_error', { message: e && e.message }))
-    .finally(() => run.pending.delete(tracked));
-  run.pending.add(tracked);
+    .finally(() => { q.busy.delete(tracked); dropIdleDailyQueue(run.key, q); });
+  q.busy.add(tracked);
+}
+// The same for a click that isn't decided yet: returns its "done".
+function openDailyClick(run) {
+  let done;
+  trackDailyCheck(run, new Promise(r => { done = r; }));
+  return done;
+}
+const waitingDailyRows = () => [...dailyQueues.values()].map(q => q.done).filter(Boolean);
+
+async function dailyQueueIdle(q) {
+  let released = false;
+  dailyWaitsReleased.then(() => { released = true; });
+  while (q.busy.size && !released) await Promise.race([Promise.all(q.busy), dailyWaitsReleased]);
 }
 
-async function dailyChecksDone(run) {
-  if (!run?.pending.size) return;
-  const timedOut = await within(Promise.race([Promise.all(run.pending), dailyWaitsReleased]), DAILY_CHECK_WAIT_MS) === LATE;
-  if (timedOut) logEvent('daily_check_wait_timeout', { pending: run.pending.size });
+// row: { date, room, entry, records (the steps of the finished path), endedAt }
+function addDailyRow(run, row) {
+  const q = dailyQueue(run.key);
+  run.row = row;
+  q.rows.push(row);
+  if (q.done) return;
+  if (!q.busy.size) return commitDailyRows(run.key, q);
+  q.done = within(dailyQueueIdle(q), DAILY_CHECK_WAIT_MS).then((v) => {
+    if (v === LATE) logEvent('daily_check_wait_timeout', { pending: q.busy.size });
+    q.done = null;
+    commitDailyRows(run.key, q);
+  }).catch(e => logEvent('daily_result_add_failed', { message: e && e.message }));
+}
+
+function commitDailyRows(key, q) {
+  for (const row of q.rows.splice(0).sort((a, b) => a.endedAt - b.endedAt)) {
+    row.committed = true;
+    const bad = row.records.find(r => r.illegal);
+    if (bad) {
+      logEvent('daily_result_voided', { date: row.date, ...bad.illegal });
+      continue;
+    }
+    // Now, not at game over: update_daily_name may have come in between.
+    row.entry.name = row.room.dailyName || 'Anonymous';
+    addLeaderboardEntry(row.date, row.entry);
+  }
+  dropIdleDailyQueue(key, q);
+}
+
+// The board entry for a finished path.
+function dailyEntry(room, path, distances, won, timeMs) {
+  const hops = (distances || []).filter(d => d != null && Number.isFinite(d));
+  return {
+    anonId: room.dailyAnonId,
+    name: null, // read when the row is added
+    country: room.dailyCountry || null,
+    won,
+    steps: Math.max(0, (path?.length || 1) - 1),
+    timeMs,
+    closestHops: hops.length ? Math.min(...hops) : null,
+    // Full path lets the leaderboard's click-to-expand show real player
+    // routes. Capped to keep payloads bounded if someone visits 100 articles.
+    path: Array.isArray(path) ? path.slice(0, 50) : [],
+    ts: Date.now(),
+  };
 }
 
 // Called from game_over sites for daily rooms. Idempotent — relies on
@@ -1612,42 +1676,16 @@ function submitDailyToLeaderboard(room, gaveUp) {
   // Singleplayer rooms have one entry; if multiplayer dailies are added later
   // this loop already supports multiple players per room.
   for (const [pid, rp] of room.players.entries()) {
-    const distances = (rp.distances || []).filter(d => d != null && Number.isFinite(d));
-    addDailyRow(room, room.dailyMeta.date, room.dailyRun, {
-      anonId: room.dailyAnonId,
-      name: null, // read when the row is added
-      country: room.dailyCountry || null,
-      won: !gaveUp && rp.finished,
-      steps: Math.max(0, (rp.path?.length || 1) - 1),
-      timeMs: rp.finishTime || (room.startTime ? Date.now() - room.startTime : null),
-      closestHops: distances.length ? Math.min(...distances) : null,
-      // Full path lets the leaderboard's click-to-expand show real player
-      // routes. Capped to keep payloads bounded if someone visits 100 articles.
-      path: Array.isArray(rp.path) ? rp.path.slice(0, 50) : [],
-      ts: Date.now(),
+    const won = !gaveUp && rp.finished;
+    addDailyRow(room.dailyRun, {
+      date: room.dailyMeta.date,
+      room,
+      entry: dailyEntry(room, rp.path, rp.distances, won,
+        rp.finishTime || (room.startTime ? Date.now() - room.startTime : null)),
+      records: [...rp.steps],
+      endedAt: (won && rp.steps.at(-1)?.at) || Date.now(),
     });
   }
-}
-
-function addDailyRow(room, date, run, entry) {
-  const add = () => {
-    if (run?.illegal) {
-      logEvent('daily_result_voided', { date, ...run.illegal });
-      return;
-    }
-    if (run?.win) Object.assign(entry, run.win);
-    // Now, not at game over: update_daily_name may have come in between.
-    entry.name = room.dailyName || 'Anonymous';
-    addLeaderboardEntry(date, entry);
-  };
-  // First attempt only: a replay by the same id queues behind a waiting row.
-  const key = `${date}|${entry.anonId}`;
-  const earlier = pendingDailyRows.get(key);
-  if (!earlier && !run?.pending.size) return add();
-  const row = Promise.all([earlier, dailyChecksDone(run)]).then(add)
-    .catch(e => logEvent('daily_result_add_failed', { message: e && e.message }))
-    .finally(() => { if (pendingDailyRows.get(key) === row) pendingDailyRows.delete(key); });
-  pendingDailyRows.set(key, row);
 }
 
 // Hardcoded blacklist — destinations we KNOW are bad regardless of what the
@@ -3133,6 +3171,7 @@ async function startMarathonForRoom(room, roomCode) {
   for (const [, p] of room.players) {
     Object.assign(p, {
       path: [startArticle],
+      steps: [stepRecord()],
       finished: false,
       visited: [],
       distances: [],
@@ -3503,6 +3542,10 @@ function newPlayerState(name, roomColorIndex) {
     name,
     color,
     path: [],
+    // One record per path entry: { at (click arrival), illegal, hits (tri
+    // targets reached) }. Background checks hold their record, so an undone
+    // or replaced step can't be taken for the one they checked.
+    steps: [],
     finished: false,
     finishTime: null,
     // Tri mode: which targets has this player visited
@@ -3647,7 +3690,7 @@ async function startGameForRoom(room, roomCode) {
       }
     }
     for (const [, p] of room.players) {
-      Object.assign(p, { path: [room.pair.origin], finished: false, finishTime: null, visited: [], distances: [] });
+      Object.assign(p, { path: [room.pair.origin], steps: [stepRecord()], finished: false, finishTime: null, visited: [], distances: [] });
     }
     // Start the race clock as game_start goes out, not at room.startTime. The
     // player can't click before this lands, and their on-screen timer starts on
@@ -3744,7 +3787,7 @@ async function startGameForRoom(room, roomCode) {
     }
     const startArticle = room.triple.targets[0];
     for (const [, p] of room.players) {
-      Object.assign(p, { path: [startArticle], finished: false, finishTime: null, visited: [startArticle], distances: [] });
+      Object.assign(p, { path: [startArticle], steps: [stepRecord(null, [startArticle])], finished: false, finishTime: null, visited: [startArticle], distances: [] });
     }
     // Race clock starts as game_start goes out (see classic above): a pool miss
     // waits on live triple generation first.
@@ -3840,11 +3883,9 @@ function getDistanceMap(room) {
 // with enforced:false), so a false-reject on live traffic can be disabled
 // instantly via a config change instead of a code rollback.
 const ENFORCE_MOVE_LEGALITY = process.env.ENFORCE_MOVE_LEGALITY !== 'false';
-const LEGAL_CHECK_DEADLINE_MS = 3000;
-// What a click may take in all: the win check gets what the legality check
-// left, and never less than WIN_CHECK_MIN_MS.
-const CLICK_DEADLINE_MS = 3500;
-const WIN_CHECK_MIN_MS = 500;
+// What a click waits on Wikipedia in all: the win check gets what the legality
+// check left.
+const CLICK_DEADLINE_MS = 3000;
 const LATE = Symbol('late');
 // The promise's value, or LATE once `ms` have passed. The promise runs on.
 function within(promise, ms) {
@@ -3936,7 +3977,15 @@ async function isLegalMove(from, target, lang = DEFAULT_LANG) {
   }
 }
 
-function checkWin(room, rp, article) {
+function stepRecord(at = null, hits = []) {
+  return { at, illegal: null, hits };
+}
+// Tri targets in the order the path reached them.
+function visitedFrom(steps) {
+  return [...new Set(steps.flatMap(r => r.hits))];
+}
+// `rec` is the step that `article` (or the page it redirects to) belongs to.
+function checkWin(room, rp, article, rec) {
   if (room.mode === 'classic') {
     const current = normalizeArticle(article);
     // Check against both resolved and original destination
@@ -3950,10 +3999,11 @@ function checkWin(room, rp, article) {
     const current = normalizeArticle(article);
     const aliases = room.triple.aliases || [];
     room.triple.targets.forEach((t, i) => {
-      if (rp.visited.includes(t)) return;
       const names = [t, aliases[i]].filter(Boolean).map(normalizeArticle);
-      if (names.includes(current)) rp.visited.push(t);
+      if (names.includes(current) && !rec.hits.includes(t)) rec.hits.push(t);
     });
+    // A late answer can add an earlier step's target, so rebuild in step order.
+    rp.visited = visitedFrom(rp.steps);
     // Win if all 3 targets visited
     return rp.visited.length >= room.triple.targets.length;
   }
@@ -4008,39 +4058,94 @@ function finishRace(room, roomCode, playerId, rp, arrivedAt) {
   }
 }
 
-function broadcastCheckpoint(room, roomCode, playerId, rp) {
+function broadcastCheckpoint(room, roomCode, playerId, rp, article) {
   broadcastToRoom(roomCode, {
     type: 'checkpoint_reached',
     playerId,
     name: rp.name,
-    article: rp.visited[rp.visited.length - 1],
+    article,
     visited: [...rp.visited],
     remaining: room.triple.targets.length - rp.visited.length,
   });
 }
 
-// The redirect lookup for a click answered after its reply went out. A win
-// still counts, at the time the click arrived.
-function applyLateWinCheck(click, resolved) {
-  const { room, roomCode, playerId, rp, article, arrivedAt, path, step, raceStart, run } = click;
-  // Taken back, a new round, or the player or room is gone.
-  if (rp.path !== path || path[step] !== article || room.raceStartTime !== raceStart) return;
-  if (rooms.get(roomCode) !== room || room.players.get(playerId) !== rp || rp.finished) return;
-  if (normalizeArticle(resolved) === normalizeArticle(article)) return;
-  const visitedBefore = rp.visited.length;
-  if (room.started) {
-    if (checkWin(room, rp, resolved)) {
-      // Clicks made while we were asking came after the finish.
-      path.length = step + 1;
-      if (rp.distances.length > path.length) rp.distances.length = path.length;
-      finishRace(room, roomCode, playerId, rp, arrivedAt);
-    } else if (room.mode === 'tri' && rp.visited.length > visitedBefore) {
-      broadcastCheckpoint(room, roomCode, playerId, rp);
-    }
-  } else if (run && checkWin(room, rp, resolved)) {
-    // They gave up while we were asking, and the daily row is still waiting.
-    run.win = { won: true, steps: step, timeMs: winTimeMs(room, arrivedAt), path: path.slice(0, Math.min(step + 1, 50)) };
-    logEvent('late_win_after_give_up', { roomCode, playerId, article });
+// End the race at the step that completed it: the click on `rec` in classic;
+// in tri the last step that reached a target not reached before. Timed at that
+// click; clicks after it are dropped.
+function finishAtStep(room, roomCode, playerId, rp, rec) {
+  let last = rp.steps.indexOf(rec);
+  if (room.mode === 'tri') {
+    const seen = new Set();
+    rp.steps.forEach((r, i) => {
+      for (const t of r.hits) if (!seen.has(t)) { seen.add(t); last = i; }
+    });
+  }
+  rp.path.length = rp.steps.length = last + 1;
+  if (rp.distances.length > rp.path.length) rp.distances.length = rp.path.length;
+  finishRace(room, roomCode, playerId, rp, rp.steps[last].at);
+}
+
+// The redirect lookup for a click has answered, in time or after the reply.
+// Returns true if it finished the race.
+function applyWinAnswer(click, resolved) {
+  const { room, roomCode, playerId, rp, article, rec, round, steps } = click;
+  // Undone (or cut off by an earlier finish): this answer is for nothing.
+  if (!steps.includes(rec)) return false;
+  if (normalizeArticle(resolved) === normalizeArticle(article)) return false;
+  const live = rooms.get(roomCode) === room && room.players.get(playerId) === rp && rp.path === round && room.started;
+  if (!live) {
+    if (click.run) applyEndedDailyWin(click, resolved);
+    return false;
+  }
+  if (rp.finished) return false;
+  const before = rp.visited;
+  if (checkWin(room, rp, resolved, rec)) {
+    finishAtStep(room, roomCode, playerId, rp, rec);
+    return true;
+  }
+  if (room.mode === 'tri') {
+    for (const t of rp.visited) if (!before.includes(t)) broadcastCheckpoint(room, roomCode, playerId, rp, t);
+  }
+  return false;
+}
+
+// The winning click of a daily was still being checked when the round ended:
+// they gave up, or left. It came first, so the row is a win either way.
+// Works from what the click captured; the room and player may be gone.
+function applyEndedDailyWin(click, resolved) {
+  const { room, roomCode, playerId, rp, rec, run, goals, round, path, steps, distances } = click;
+  if (!goals.includes(normalizeArticle(resolved))) return;
+  if (run.row?.committed) return; // no longer waiting (cap or shutdown)
+  const end = steps.indexOf(rec) + 1;
+  const finished = path.slice(0, end);
+  const timeMs = Math.max(0, rec.at - click.raceStart);
+  const fields = {
+    entry: dailyEntry(room, finished, distances.slice(0, end), true, timeMs),
+    records: steps.slice(0, end),
+    endedAt: rec.at,
+  };
+  logEvent('late_daily_win', { roomCode, playerId, article: click.article, gaveUp: !!run.row });
+  const gaveUp = !!run.row;
+  if (gaveUp) Object.assign(run.row, fields);
+  else {
+    room.dailySubmitted = true;
+    addDailyRow(run, { date: room.dailyMeta.date, room, ...fields });
+  }
+  // Still here, on the result screen of the give up: correct it.
+  if (gaveUp && rooms.get(roomCode) === room && room.players.get(playerId) === rp && rp.path === round) {
+    rp.finished = true;
+    rp.finishTime = timeMs;
+    room.winner = playerId;
+    broadcastToRoom(roomCode, {
+      type: 'game_over',
+      corrected: true,
+      winner: rp.name,
+      results: [{ id: playerId, name: rp.name, path: finished, finished: true, time: timeMs, isWinner: true, visited: rp.visited, distances: distances.slice(0, end) }],
+      mode: room.mode,
+      targets: null,
+      daily: true,
+      dailyMeta: room.dailyMeta,
+    });
   }
 }
 
@@ -4086,7 +4191,14 @@ async function handleAction(playerId, msg, req = null) {
   // Everything else stays unserialized so a slow action can't head-of-line
   // block unrelated ones.
   if (msg.type === 'navigate') {
-    return serializePerPlayer(playerId, () => handleActionInner(playerId, msg, req, arrivedAt));
+    return serializePerPlayer(playerId, async () => {
+      const click = {};
+      try {
+        return await handleActionInner(playerId, msg, req, arrivedAt, click);
+      } finally {
+        click.done?.(); // a daily row may be waiting for this click
+      }
+    });
   }
   return handleActionInner(playerId, msg, req, arrivedAt);
 }
@@ -4106,7 +4218,7 @@ function winTimeMs(room, arrivedAt) {
   return (arrivalMs >= 0 && arrivalMs <= processingMs) ? arrivalMs : processingMs;
 }
 
-async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now()) {
+async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now(), pending = {}) {
   console.log(`[${playerId.slice(0,8)}] ${msg.type}`, msg.type === 'navigate' ? msg.article : '');
 
   switch (msg.type) {
@@ -4338,30 +4450,44 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // launches without awaiting (distance, prefetch) starts outside those
       // spans and stays background.
       const fromArticle = rp.path[rp.path.length - 1];
+      const roomCode = player.roomCode;
+      const roomLang = room.lang || DEFAULT_LANG;
+      // What this click belongs to. A new round replaces the arrays, and the
+      // round or the whole room can go while we wait on Wikipedia.
+      const click = {
+        room, roomCode, playerId, rp, article, arrivedAt,
+        rec: stepRecord(arrivedAt),
+        round: rp.path, path: rp.path, steps: rp.steps, distances: rp.distances,
+        raceStart: room.raceStartTime,
+        goals: [room.pair?.destination, room.pair?.destinationOriginal].filter(Boolean).map(normalizeArticle),
+        run: room.daily ? room.dailyRun : null,
+      };
+      // Before the first await: a give up can arrive while we check.
+      if (click.run) pending.done = openDailyClick(click.run);
       // The player waits on this check, and under Wikipedia rate limiting it
-      // used to take 10-30s. Past LEGAL_CHECK_DEADLINE_MS the move is let
-      // through (the check already fails open on errors); the check still
-      // finishes in the background and a late "illegal" verdict is logged.
+      // used to take 10-30s. Past the deadline (one for the whole click) the
+      // move is let through (the check already fails open on errors); the
+      // check still finishes in the background.
       let legal = true;
       // Solo free play has no leaderboard and nobody to cheat against, so the
       // check only costs the player wait and Wikipedia requests: skip it. Daily
       // and multiplayer rooms still verify every move.
       const needsMoveCheck = !(room.singlePlayer && !room.daily);
       if (fromArticle && needsMoveCheck) {
-        const check = withWikiPriority(() => isLegalMove(fromArticle, article, room.lang || DEFAULT_LANG));
-        const verdict = await within(check, LEGAL_CHECK_DEADLINE_MS);
+        const check = withWikiPriority(() => isLegalMove(fromArticle, article, roomLang));
+        const judged = check.then((ok) => {
+          if (!ok && ENFORCE_MOVE_LEGALITY) click.rec.illegal = { roomCode, article, from: fromArticle };
+          return ok;
+        });
+        const verdict = await within(judged, Math.max(0, clickStart + CLICK_DEADLINE_MS - Date.now()));
         if (verdict === LATE) {
           perfCount('legalCheckLate');
-          const run = room.daily ? room.dailyRun : null;
-          const roomCode = player.roomCode;
-          const logged = check.then(ok => {
-            if (ok) return;
-            logEvent('navigate_rejected', { playerId, roomCode, article, from: fromArticle, reason: 'illegal_move', enforced: false, late: true });
-            // The move stands in the game, but a daily run with it stays off
-            // the public board.
-            if (run && ENFORCE_MOVE_LEGALITY) run.illegal = { roomCode, article, from: fromArticle };
+          // The move stands in the game, but a daily row with it in its path
+          // is left off the public board (see commitDailyRows).
+          const logged = judged.then((ok) => {
+            if (!ok) logEvent('navigate_rejected', { playerId, roomCode, article, from: fromArticle, reason: 'illegal_move', enforced: false, late: true });
           });
-          if (run) trackDailyCheck(run, logged);
+          if (click.run) trackDailyCheck(click.run, logged);
           else logged.catch(() => {});
         } else {
           legal = verdict;
@@ -4385,7 +4511,27 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
         }
       }
 
+      // The round can have moved on while we checked. Finished: an earlier
+      // click turned out to be the winning one.
+      if (room.mode !== 'marathon' && rp.finished) return { ok: false, error: 'finished' };
+      const over = rp.path !== click.round || (room.mode !== 'marathon'
+        && (!room.started || rooms.get(roomCode) !== room || room.players.get(playerId) !== rp));
+      if (over) {
+        // It still arrived before the end, which matters for the daily board.
+        if (click.run) {
+          const ended = { ...click, path: [...click.path, article], steps: [...click.steps, click.rec] };
+          if (ended.goals.includes(normalizeArticle(article))) applyEndedDailyWin(ended, article);
+          else {
+            const resolving = withWikiPriority(() => resolveRedirect(article, roomLang));
+            const late = resolving.then(r => applyWinAnswer(ended, r));
+            trackDailyCheck(click.run, late);
+          }
+        }
+        return { ok: false, error: 'not_started' };
+      }
+
       rp.path.push(article);
+      rp.steps.push(click.rec);
       // Bind this navigation's distance slot NOW, synchronously, before any
       // await. Capturing rp.path.length-1 later (inside the async distance
       // .then, which runs after the win-check awaits) would race a concurrent
@@ -4439,40 +4585,32 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // checkpoint from a re-visit (avoids spurious checkpoint_reached events).
       const visitedBefore = rp.visited.length;
 
-      const roomLang = room.lang || DEFAULT_LANG;
       // Check win — first quick check, then resolve redirect if needed
-      let won = checkWin(room, rp, article);
+      let won = checkWin(room, rp, article, click.rec);
       // Detect whether the quick check already registered a checkpoint (tri
-      // mode mutates rp.visited in checkWin); if nothing happened, fall
-      // through to the redirect fallback below.
-      const progressedBefore = won || rp.visited.length > visitedBefore;
+      // mode); if nothing happened, fall through to the redirect fallback.
+      const reached = won || rp.visited.length > visitedBefore;
+      if (won) finishAtStep(room, roomCode, playerId, rp, click.rec);
+      else if (reached && room.mode === 'tri') broadcastCheckpoint(room, roomCode, playerId, rp, rp.visited.at(-1));
       // Classic: the destination's redirect aliases are fetched at game start
       // (room.destData.aliases), so an article outside them can't be a
       // redirect to the destination and the lookup can be skipped.
       const aliasesKnown = room.mode === 'classic' && room.destData?.aliases?.complete === true;
-      if (!progressedBefore && !(aliasesKnown && !room.destData.aliases.has(normalizeArticle(article)))) {
-        // Try resolving the article in case it's a redirect to the destination
+      if (!reached && !(aliasesKnown && !room.destData.aliases.has(normalizeArticle(article)))) {
+        // Try resolving the article in case it's a redirect to the destination.
+        // It gets what the legality check left of the deadline; an answer that
+        // is already cached still arrives before a 0 ms timer.
         const resolving = withWikiPriority(() => resolveRedirect(article, roomLang));
-        const resolved = await within(resolving, Math.max(WIN_CHECK_MIN_MS, clickStart + CLICK_DEADLINE_MS - Date.now()));
+        const resolved = await within(resolving, Math.max(0, clickStart + CLICK_DEADLINE_MS - Date.now()));
         if (resolved === LATE) {
           // Don't hold the click: finish the check when Wikipedia answers.
           perfCount('winCheckLate');
-          const click = { room, roomCode: player.roomCode, playerId, rp, article, arrivedAt,
-            path: rp.path, step: navStepIndex, raceStart: room.raceStartTime, run: room.daily ? room.dailyRun : null };
-          const late = resolving.then(r => applyLateWinCheck(click, r));
+          const late = resolving.then(r => applyWinAnswer(click, r));
           if (click.run) trackDailyCheck(click.run, late);
           else late.catch(e => logEvent('late_win_check_error', { message: e && e.message }));
-        } else if (normalizeArticle(resolved) !== normalizeArticle(article)) {
-          won = checkWin(room, rp, resolved);
+        } else {
+          won = applyWinAnswer(click, resolved);
         }
-      }
-      if (won) finishRace(room, player.roomCode, playerId, rp, arrivedAt);
-
-      // Notify the whole room when a NEW checkpoint is reached — the hitting
-      // player's client uses it for its own animation, everyone else uses it
-      // to pulse that player's pill. Skips re-visits of already-visited targets.
-      if (!won && room.mode === 'tri' && rp.visited.length > visitedBefore) {
-        broadcastCheckpoint(room, player.roomCode, playerId, rp);
       }
 
       // Compute tri distances async
@@ -4514,7 +4652,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
           // while this multi-second Wikipedia round-trip is in flight — writing
           // unconditionally would re-grow rp.distances past path length (stale
           // trailing value → wrong live HUD distance) or pollute the next round.
-          if (navStepIndex >= rp.path.length || normalizeArticle(rp.path[navStepIndex]) !== normalizeArticle(article)) return;
+          if (rp.steps[navStepIndex] !== click.rec) return;
           rp.distances[navStepIndex] = dist;
           const currentRoom = rooms.get(rc);
           if (currentRoom && currentRoom.started && currentRoom.players.has(playerId)) {
@@ -4542,21 +4680,12 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // No-op unless the tail still matches — if the move was already rejected
       // (illegal) or superseded, there's nothing of this article's to remove.
       if (rp.path.length > 1 && normalizeArticle(rp.path[rp.path.length - 1]) === normalizeArticle(article)) {
-        const undone = rp.path.pop();
+        rp.path.pop();
+        rp.steps.pop();
         // Keep distances index-aligned with the (now shorter) path.
         if (rp.distances.length > rp.path.length) rp.distances.length = rp.path.length;
-        // Tri: un-visit the undone article ONLY if this was the player's sole
-        // visit to it. If the same target still appears earlier in the remaining
-        // path, they legitimately reached it before (a re-visit was undone) and
-        // must keep the checkpoint they earned.
-        if (room.mode === 'tri') {
-          const undoneNorm = normalizeArticle(undone);
-          const stillReached = rp.path.some(a => normalizeArticle(a) === undoneNorm);
-          if (!stillReached) {
-            const vi = rp.visited.findIndex(v => normalizeArticle(v) === undoneNorm);
-            if (vi !== -1) rp.visited.splice(vi, 1);
-          }
-        }
+        // Tri: a target reached on an earlier step stays visited.
+        if (room.mode === 'tri') rp.visited = visitedFrom(rp.steps);
         broadcastToRoom(player.roomCode, {
           type: 'player_progress',
           playerId, name: rp.name, color: rp.color,
@@ -4822,7 +4951,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       room.dailyMeta = { date: daily.date, dailyNumber: daily.dailyNumber };
       room.dailyAnonId = anonId;
       room.dailyName = name;
-      room.dailyRun = { pending: new Set(), illegal: null, win: null };
+      room.dailyRun = { key: `${daily.date}|${anonId}`, row: null };
       room.dailyCountry = country; // null if undetectable; client just hides flag
       room.mode = 'classic';
       // Lock to "all articles" difficulty — daily must be identical for all
@@ -4965,7 +5094,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       clearMarathonTimers(room.marathon);
       room.marathon = null;
       for (const [, p] of room.players) {
-        Object.assign(p, { path: [], finished: false, finishTime: null, visited: [], distances: [] });
+        Object.assign(p, { path: [], steps: [], finished: false, finishTime: null, visited: [], distances: [] });
         // Clear per-player marathon state so a stale `mk_request_next` from a
         // racing client hits a clean slate.
         p.marathonState = null;
@@ -5800,11 +5929,12 @@ let shuttingDown = false;
 async function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
+  const hardAt = Date.now() + SHUTDOWN_HARD_MS;
   setTimeout(() => {
-    logEvent('shutdown_done', { timedOut: true, dailyWaiting: pendingDailyRows.size, dailyWrites: pendingDailyWrites.size });
+    logEvent('shutdown_done', { timedOut: true, dailyWaiting: waitingDailyRows().length, dailyWrites: pendingDailyWrites.size });
     process.exit(0);
   }, SHUTDOWN_HARD_MS);
-  const counts = { sessions: players.size, dailyWaiting: pendingDailyRows.size, dailyWrites: pendingDailyWrites.size };
+  const counts = { sessions: players.size, dailyWaiting: waitingDailyRows().length, dailyWrites: pendingDailyWrites.size };
   logEvent('shutdown_start', counts);
   try {
     const closed = new Promise(r => server.close(r));
@@ -5818,9 +5948,9 @@ async function shutdown() {
     await within(closed, 4000);
     clearInterval(sweep);
     server.closeAllConnections();
-    if (pendingDailyRows.size) await within(Promise.all(pendingDailyRows.values()), 1500);
+    if (waitingDailyRows().length) await within(Promise.all(waitingDailyRows()), 1500);
     releaseDailyWaits();
-    await Promise.all(pendingDailyRows.values());
+    await Promise.all(waitingDailyRows());
     if (pgPool) {
       // Let an init that is writing results finish, or try once more if the
       // table never came up: those results are only in memory.
