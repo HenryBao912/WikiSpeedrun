@@ -7,7 +7,7 @@
 //
 // --server <path/to/server.js> runs against another copy (next to index.html).
 
-const { s, say, sleep, ok, results, start, fresh, release, holdIf, linkHold, connect, startDaily, click, board,
+const { s, say, sleep, ok, results, start, fresh, release, releaseOnly, holdIf, linkHold, connect, startDaily, click, board,
   links, redirects, logs, spaced, id, ORIGIN, GOAL, ALIAS, GRACE_MS } = require('./wikiTestKit');
 
 const lookupHold = title => p => (!p.list && !p.prop && spaced(p.titles) === title) || p.prop === 'redirects';
@@ -17,6 +17,10 @@ const overs = c => c.events.filter(e => e.type === 'game_over');
 const u = t => t.replace(/ /g, '_');
 
 // A daily at "Middle", one click from the goal by way of a redirect.
+// A second old name of the destination; known from the start, so the
+// destination's alias list (cached for the whole run) holds both.
+const ALIAS2 = `Older name of ${GOAL}`;
+redirects.set(ALIAS2, GOAL);
 async function atMiddle(n, hold) {
   await fresh();
   holdIf(hold);
@@ -47,31 +51,84 @@ async function go(a, b, words) {
   redirects.set(ALIAS, GOAL);
   redirects.set('Alias middle', 'Middle');
 
-  say('── Give up while the click is still being checked ──');
+  say('── Surrender after clicks that are still being checked ──');
   let c = await atMiddle(1, lookupHold(ALIAS));
   let pending = click(c, ALIAS);
   await sleep(300);
-  await c.act({ type: 'give_up_vote' });
-  ok('during the win check: no loss is saved', (await board()).length === 0);
+  let surrender = c.act({ type: 'give_up_vote' });
+  await sleep(300);
   await release();
-  await pending;
+  await Promise.all([pending, surrender]);
   let rows = await board();
-  ok(`the board has the win (${show(rows)})`, win(rows) && rows[0].steps === 2);
-  let fix = overs(c).at(-1);
-  ok('and the player is told', overs(c).length === 2 && fix.corrected === true && !fix.gaveUp && fix.results[0].finished);
+  ok(`win check in time: the click wins (${show(rows)})`, win(rows) && rows[0].steps === 2);
+  ok('one result, a win, no correction', overs(c).length === 1 && !overs(c)[0].gaveUp && !overs(c)[0].corrected);
 
   await fresh();
   holdIf(linkHold(ORIGIN));
   c = await startDaily(id(2));
-  pending = click(c, GOAL);
+  const first = click(c, 'Middle'); // its check outlasts the deadline
+  await sleep(100);
+  const second = click(c, GOAL); // the winning click, queued behind it
+  await sleep(100);
+  surrender = c.act({ type: 'give_up_vote' });
+  const twice = c.act({ type: 'give_up_vote' });
+  await Promise.all([first, second, surrender, twice]);
+  await release();
+  rows = await board();
+  ok(`a queued winning click still wins (${show(rows)})`, win(rows) && rows[0].steps === 2);
+  ok('and the surrender finds a finished race', (await second).ok === true && (await surrender).error === 'not_started' && overs(c).length === 1);
+
+  c = await atMiddle(11, lookupHold(ALIAS));
+  pending = click(c, ALIAS);
+  await sleep(100);
+  await Promise.all([pending, c.act({ type: 'give_up_vote' }), c.act({ type: 'give_up_vote' })]);
+  await c.waitFor('game_over');
+  await sleep(100); // the event stream can trail the reply
+  ok('a second press on Surrender is harmless', overs(c).length === 1 && overs(c)[0].gaveUp === true && (await board()).length === 0);
+  await release();
+  rows = await board();
+  ok(`a late answer still corrects it (${show(rows)})`, win(rows) && overs(c).length === 2 && overs(c)[1].corrected === true);
+
+  c = await atMiddle(12, lookupHold(ALIAS));
+  pending = click(c, ALIAS);
   await sleep(300);
-  await c.act({ type: 'give_up_vote' });
-  ok('during the legality check: no loss is saved', (await board()).length === 0);
+  await c.act({ type: 'start_single', name: 'S' }); // leaves the daily room
   await release();
   await pending;
   rows = await board();
-  ok(`the board has the win (${show(rows)})`, win(rows) && rows[0].steps === 1);
-  ok('and the player is told', overs(c).at(-1).corrected === true && overs(c).at(-1).results[0].path.length === 2);
+  ok(`leaving while the click is checked: still the win (${show(rows)})`, win(rows));
+
+  say('── Two winning lookups, either order ──');
+  links.set(GOAL, [ALIAS2]);
+  const lookup = title => p => !p.list && !p.prop && spaced(p.titles) === title;
+  for (const [n, order, label] of [[13, [ALIAS, ALIAS2], 'earlier step first'], [14, [ALIAS2, ALIAS], 'later step first']]) {
+    const asked = new Set();
+    c = await atMiddle(n, p => {
+      for (const t of [ALIAS, ALIAS2]) if (lookup(t)(p)) { asked.add(t); return true; }
+      return p.prop === 'redirects';
+    });
+    await click(c, ALIAS);
+    await click(c, ALIAS2);
+    await c.act({ type: 'give_up_vote' });
+    for (const title of order) await releaseOnly(lookup(title));
+    await release();
+    rows = await board();
+    const last = overs(c).at(-1);
+    ok(`${label}: both clicks needed a lookup`, asked.size === 2);
+    ok(`${label}: the earlier win stands (${show(rows)}, ${last.results[0].path.length} pages)`,
+      win(rows) && rows[0].steps === 2 && last.results[0].path.length === 3);
+  }
+  c = await atMiddle(15, lookupHold(ALIAS));
+  await click(c, ALIAS);
+  await click(c, GOAL); // wins in the normal way, one step later
+  await c.waitFor('game_over');
+  ok('a normal win first', overs(c).length === 1 && overs(c)[0].results[0].path.length === 4);
+  await release();
+  await sleep(100);
+  rows = await board();
+  ok(`then an earlier step is confirmed: board and browser agree (${show(rows)})`,
+    win(rows) && rows[0].steps === 2 && overs(c).at(-1).corrected === true && overs(c).at(-1).results[0].path.length === 3);
+  links.delete(GOAL);
 
   say('── Leaving gives the same row as staying ──');
   const row = async (n, giveUp, leave) => {
@@ -160,6 +217,55 @@ async function go(a, b, words) {
   over = await a.waitFor('game_over');
   const mine = over?.results.find(r => r.name === 'A');
   ok(`the old click does not land in the new round (${answer.error}, ${mine?.path.length} page)`, mine?.path.length === 1 && answer.ok === false);
+
+  say('── A click queued across a restart ──');
+  await fresh();
+  [a, b] = await room('classic', classic);
+  holdIf(lookupHold('Alias middle'));
+  pending = click(a, 'Alias middle');
+  await sleep(100);
+  const queued = click(a, GOAL);
+  await sleep(100);
+  await click(b, GOAL);
+  await b.waitFor('game_over');
+  await a.act({ type: 'play_again' });
+  await go(a, b, classic);
+  await release();
+  await pending;
+  const stale = await queued;
+  ok(`it is refused, not played in the new round (${stale.error || 'accepted'})`, stale.error === 'not_started' && overs(a).length === 0);
+  const fast = await Promise.all([click(a, 'Middle'), click(a, 'Far')]);
+  ok('two fast clicks both count', fast.every(x => x.ok));
+  await a.act({ type: 'navigate_undo', article: 'Far' });
+  const after = await click(a, GOAL);
+  await a.waitFor('game_over');
+  ok('undo, then a click', after.ok && overs(a)[0].results.find(x => x.name === 'A').path.length === 3);
+  await a.act({ type: 'play_again' });
+  await go(a, b, classic);
+  ok('the first click of a round', (await click(a, 'Middle')).ok === true);
+
+  say('── Surrender elsewhere stays immediate ──');
+  await fresh();
+  [a, b] = await room('classic', classic);
+  holdIf(lookupHold('Alias middle'));
+  pending = click(a, 'Alias middle');
+  await sleep(200);
+  let t = Date.now();
+  await Promise.all([a.act({ type: 'give_up_vote' }), b.act({ type: 'give_up_vote' })]);
+  ok(`multiplayer (${Date.now() - t} ms)`, Date.now() - t < 1000 && !!await a.waitFor('game_over', 200));
+  await pending;
+  await release();
+
+  say('── Marathon ──');
+  await fresh();
+  const m = await connect();
+  await m.act({ type: 'start_single', name: 'M', mode: 'marathon' });
+  const began = await m.waitFor('game_start', 8000);
+  if (began) {
+    await sleep(200);
+    const two = await Promise.all([click(m, 'Filler'), click(m, 'Filler two')]);
+    ok('fast clicks count', two.every(x => x.ok));
+  } else ok('marathon started', false);
 
   say('── Tri: a target found late ──');
   const [BEE, CEE, AB] = ['Bee', 'Cee', 'Alias bee'];

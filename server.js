@@ -1606,12 +1606,6 @@ function trackDailyCheck(run, promise) {
     .finally(() => { q.busy.delete(tracked); dropIdleDailyQueue(run.key, q); });
   q.busy.add(tracked);
 }
-// The same for a click that isn't decided yet: returns its "done".
-function openDailyClick(run) {
-  let done;
-  trackDailyCheck(run, new Promise(r => { done = r; }));
-  return done;
-}
 const waitingDailyRows = () => [...dailyQueues.values()].map(q => q.done).filter(Boolean);
 
 async function dailyQueueIdle(q) {
@@ -4109,14 +4103,17 @@ function applyWinAnswer(click, resolved) {
   return false;
 }
 
-// The winning click of a daily was still being checked when the round ended:
-// they gave up, or left. It came first, so the row is a win either way.
+// A winning click of a daily was still being checked when the round ended: the
+// lookup answered late and they gave up, or they left. The click came first,
+// so the row is a win either way.
 // Works from what the click captured; the room and player may be gone.
 function applyEndedDailyWin(click, resolved) {
   const { room, roomCode, playerId, rp, rec, run, goals, round, path, steps, distances } = click;
   if (!goals.includes(normalizeArticle(resolved))) return;
   if (run.row?.committed) return; // no longer waiting (cap or shutdown)
   const end = steps.indexOf(rec) + 1;
+  // Lookups can answer in any order: the earliest winning step stands.
+  if (run.row?.entry.won && run.row.entry.steps <= end - 1) return;
   const finished = path.slice(0, end);
   const timeMs = Math.max(0, rec.at - click.raceStart);
   const fields = {
@@ -4124,15 +4121,15 @@ function applyEndedDailyWin(click, resolved) {
     records: steps.slice(0, end),
     endedAt: rec.at,
   };
-  logEvent('late_daily_win', { roomCode, playerId, article: click.article, gaveUp: !!run.row });
-  const gaveUp = !!run.row;
-  if (gaveUp) Object.assign(run.row, fields);
+  const ended = !!run.row; // they have a result screen (a loss, or a later win)
+  logEvent('late_daily_win', { roomCode, playerId, article: click.article, ended });
+  if (ended) Object.assign(run.row, fields);
   else {
     room.dailySubmitted = true;
     addDailyRow(run, { date: room.dailyMeta.date, room, ...fields });
   }
-  // Still here, on the result screen of the give up: correct it.
-  if (gaveUp && rooms.get(roomCode) === room && room.players.get(playerId) === rp && rp.path === round) {
+  // Still here, on that result screen: correct it.
+  if (ended && rooms.get(roomCode) === room && room.players.get(playerId) === rp && rp.path === round) {
     rp.finished = true;
     rp.finishTime = timeMs;
     room.winner = playerId;
@@ -4187,20 +4184,26 @@ async function handleAction(playerId, msg, req = null) {
   // behind the same player's previous slow click waits on top of that. Stamping
   // inside handleActionInner would bill the player for all of it.
   const arrivedAt = Date.now();
-  // Only navigate needs ordering (it is the one read-modify-write on rp.path).
-  // Everything else stays unserialized so a slow action can't head-of-line
-  // block unrelated ones.
-  if (msg.type === 'navigate') {
-    return serializePerPlayer(playerId, async () => {
-      const click = {};
-      try {
-        return await handleActionInner(playerId, msg, req, arrivedAt, click);
-      } finally {
-        click.done?.(); // a daily row may be waiting for this click
-      }
+  // Navigate needs ordering (it is the one read-modify-write on rp.path), and
+  // so does surrendering a daily: clicks that arrived first are decided first,
+  // so a winning one still wins. Everything else stays unserialized so a slow
+  // action can't head-of-line block unrelated ones.
+  const daily = !!rooms.get(players.get(playerId)?.roomCode)?.daily;
+  if (msg.type === 'navigate' || (daily && (msg.type === 'give_up_vote' || msg.type === 'end_round'))) {
+    const round = roundOf(playerId);
+    return serializePerPlayer(playerId, () => {
+      // Queued across a restart: it was aimed at the round before.
+      const now = roundOf(playerId);
+      if (now && now !== round) return { ok: false, error: 'not_started' };
+      return handleActionInner(playerId, msg, req, arrivedAt);
     });
   }
   return handleActionInner(playerId, msg, req, arrivedAt);
+}
+
+// What tells one round from the next: each gives a player a new path array.
+function roundOf(playerId) {
+  return rooms.get(players.get(playerId)?.roomCode)?.players.get(playerId)?.path;
 }
 
 // Race time (ms since room.raceStartTime, i.e. since game_start went out) for a
@@ -4218,7 +4221,7 @@ function winTimeMs(room, arrivedAt) {
   return (arrivalMs >= 0 && arrivalMs <= processingMs) ? arrivalMs : processingMs;
 }
 
-async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now(), pending = {}) {
+async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now()) {
   console.log(`[${playerId.slice(0,8)}] ${msg.type}`, msg.type === 'navigate' ? msg.article : '');
 
   switch (msg.type) {
@@ -4462,8 +4465,6 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
         goals: [room.pair?.destination, room.pair?.destinationOriginal].filter(Boolean).map(normalizeArticle),
         run: room.daily ? room.dailyRun : null,
       };
-      // Before the first await: a give up can arrive while we check.
-      if (click.run) pending.done = openDailyClick(click.run);
       // The player waits on this check, and under Wikipedia rate limiting it
       // used to take 10-30s. Past the deadline (one for the whole click) the
       // move is let through (the check already fails open on errors); the
@@ -5031,7 +5032,9 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       const player = players.get(playerId);
       if (!player) return { ok: false };
       const room = rooms.get(player.roomCode);
-      if (!room || !room.started) return { ok: false, error: 'Game not in progress' };
+      // 'not_started' is silent in the client: a daily surrender queued behind
+      // the winning click lands here, and needs no error toast.
+      if (!room || !room.started) return { ok: false, error: 'not_started' };
       // Marathon has no surrender — the round ends on the timer. Reject any
       // stale/malicious give_up_vote so finalizeGiveUp doesn't broadcast a
       // non-marathon-shaped game_over for a marathon room AND leave the
