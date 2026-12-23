@@ -5642,13 +5642,15 @@ async function startDailyFromHome(btn) {
 
 // Called from game_over handler when msg.daily=true. Idempotent (dedupe via
 // dailyResultRecorded flag) since some game-end paths can fire twice.
-// msg.corrected: a win the server confirmed after a give up; it replaces the
-// stored loss of the same day.
+// msg.corrected: a win the server confirmed after the round ended. It replaces
+// the same day's stored loss, or a win with more steps.
 function recordDailyResult(msg) {
   if (!msg.daily || !msg.dailyMeta || (dailyResultRecorded && !msg.corrected)) return null;
   if (msg.corrected) {
     const stored = loadDailyState().todayResult;
-    if (!stored || stored.date !== msg.dailyMeta.date || stored.won) return null;
+    const steps = (msg.results?.find(r => r.id === myPlayerId) || msg.results?.[0])?.path?.length - 1;
+    if (stored?.date > msg.dailyMeta.date) return null; // a newer day's result
+    if (stored?.date === msg.dailyMeta.date && stored.won && stored.steps <= steps) return null;
   }
   const meta = msg.dailyMeta;
   const myR = msg.results?.find(r => r.id === myPlayerId) || msg.results?.[0] || {};
@@ -7347,8 +7349,9 @@ function handleServerMessage(msg) {
       break;
 
     case 'game_over':
-      if (msg.corrected) {
-        // Redraw only if the stored loss changed and its screen is still up.
+      // A correction for a result we are showing, or have left. On the game
+      // screen it is the first game_over we see: handled like any other.
+      if (msg.corrected && !document.getElementById('game').classList.contains('active')) {
         if (recordDailyResult(msg) && document.getElementById('results').classList.contains('active')) showResults(msg);
         break;
       }
