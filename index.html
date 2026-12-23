@@ -3318,6 +3318,8 @@
     background: var(--surface);
     display: none;
     position: absolute;
+    /* Opens upward: Start! sits right under the boxes and must stay clickable. */
+    bottom: 100%;
     width: 100%;
     z-index: 100;
   }
@@ -3611,13 +3613,21 @@
     line-height: 1.7;
     overflow-wrap: break-word;
     word-wrap: break-word;
+    /* Articles may use any class name, including ours. This keeps a fixed or
+       absolute element inside the article, under the game's header. */
+    contain: layout paint;
   }
+  /* Nor may one of our classes lift article content over the rest of the
+     article: only the article's own vetted position counts. */
+  .wiki-content [class]:not([style*="position"]) { position: static !important; }
+  /* Tables below set display, which would undo the hidden attribute. */
+  .wiki-content [hidden] { display: none !important; }
   /* Wide tables on narrow viewports scroll within themselves instead of
      pushing the page sideways (which caused the "accidental left-right
      drag while scrolling vertically" bug on mobile). */
   .wiki-content table { max-width: 100%; overflow-x: auto; display: block; }
   .wiki-content pre, .wiki-content code { overflow-x: auto; max-width: 100%; }
-  .wiki-content img { max-width: 100%; height: auto; }
+  .wiki-content img { max-width: 100%; height: auto; border-radius: 8px; }
   .wiki-toc {
     background: #f0f0f4;
     border: 1px solid #d0d0d8;
@@ -3684,6 +3694,7 @@
     cursor: pointer;
   }
   .wiki-content a:hover { text-decoration: underline; }
+  .wiki-content a.wiki-dead { color: #666; cursor: default; }
   .wiki-content ul, .wiki-content ol { margin-left: 24px; margin-bottom: 12px; }
   .wiki-content table { border-collapse: collapse; margin: 12px 0; width: 100%; }
   .wiki-content th, .wiki-content td { border: 1px solid #ccc; padding: 6px 10px; font-size: 0.85rem; }
@@ -5166,6 +5177,7 @@ function showScreen(id) {
   // setup screen. Clearing here covers every path (success, retry, going home)
   // without each handler having to remember to reset its own button.
   document.querySelectorAll('.btn-loading').forEach(b => b.classList.remove('btn-loading'));
+  closeAllAutocomplete();
   // Returning to home: refresh the daily button label (Daily Challenge ↔
   // View Leaderboard depending on today's-completion state).
   if (id === 'home' && typeof applyDailyButtonState === 'function') applyDailyButtonState();
@@ -6230,6 +6242,7 @@ async function startSinglePlayer(btn) {
   // Build the payload first so we can bail on validation errors without
   // ever entering the loading state — those bail-outs shake an input and
   // expect the Start button to remain clickable.
+  closeAllAutocomplete();
   isSinglePlayer = true;
   isQuickPlaySession = false;
   const payload = {
@@ -6465,8 +6478,7 @@ async function randomizeWord(inputId) {
       // of it. (We deliberately do NOT dispatch an input event here; firing
       // it would re-open autocomplete. broadcastWordUpdate handles the MP
       // sync path directly.)
-      const listId = 'ac' + inputId.charAt(0).toUpperCase() + inputId.slice(1);
-      document.getElementById(listId)?.classList.remove('show');
+      closeAutocomplete('ac' + inputId.charAt(0).toUpperCase() + inputId.slice(1));
       // Random words come from pool ORIGINS too, which are never backlink-
       // validated (obscure origins are a feature). If one lands in a
       // destination-type box it can be too sparse to play — and because we
@@ -6507,6 +6519,40 @@ function broadcastWordUpdate() {
 // Debounce autocomplete calls. Without this, every keystroke fires a
 // Wikipedia opensearch request, which floods under IME composition.
 const _acDebounce = new Map(); // listId -> timeout id
+// Bumped by every keystroke and every close, so that an answer still on the
+// way for an older one never opens a list.
+const _acSeq = new Map(); // listId -> number
+
+function closeAutocompletePending(listId) {
+  clearTimeout(_acDebounce.get(listId));
+  _acSeq.set(listId, (_acSeq.get(listId) || 0) + 1);
+}
+function closeAutocomplete(listId) {
+  closeAutocompletePending(listId);
+  document.getElementById(listId)?.classList.remove('show');
+}
+// Closes every list, except the one whose box or list holds `target`.
+function closeAllAutocomplete(target) {
+  document.querySelectorAll('.autocomplete-list').forEach(list => {
+    if (!target || !list.parentElement.contains(target)) closeAutocomplete(list.id);
+  });
+}
+// One set of listeners for every article box, present and future.
+document.addEventListener('focusout', (e) => {
+  const list = e.target.matches?.('.rw-input') && e.target.parentElement.querySelector('.autocomplete-list');
+  if (list) closeAutocomplete(list.id);
+});
+// iOS Safari keeps a text field focused when the player taps something that
+// cannot take focus, so blur alone is not enough.
+document.addEventListener('pointerdown', (e) => closeAllAutocomplete(e.target), true);
+// Pressing on a suggestion (or its scrollbar) must not blur the box first, which
+// would close the list before the click lands. A touch scroll sends no mousedown.
+document.addEventListener('mousedown', (e) => {
+  if (e.target.closest?.('.autocomplete-list')) e.preventDefault();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAllAutocomplete();
+});
 // Bug 3: validate a typed destination's backlink count at type-time, so the
 // user learns it's too isolated BEFORE pressing Start (instead of a post-submit
 // rejection). Debounced + cached per title; the server's /validate-dest is
@@ -6554,19 +6600,23 @@ function validateDestInput(inputEl) {
 
 async function fetchAutocomplete(query, listId, inputId) {
   // Cancel any pending call for this list.
-  const existing = _acDebounce.get(listId);
-  if (existing) clearTimeout(existing);
+  closeAutocompletePending(listId);
   if (query.length < 2) {
     document.getElementById(listId)?.classList.remove('show');
     return;
   }
-  _acDebounce.set(listId, setTimeout(() => _fetchAutocompleteNow(query, listId, inputId), 180));
+  const seq = _acSeq.get(listId);
+  _acDebounce.set(listId, setTimeout(() => _fetchAutocompleteNow(query, listId, inputId, seq), 180));
 }
-async function _fetchAutocompleteNow(query, listId, inputId) {
+async function _fetchAutocompleteNow(query, listId, inputId, seq) {
   try {
     const resp = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=5&namespace=0&origin=*`);
     const [, titles] = await resp.json();
     const list = document.getElementById(listId);
+    const input = document.getElementById(inputId);
+    // Stale: closed or retyped since, the player has left the box, or the text
+    // changed without a keystroke (a dice roll).
+    if (!list || seq !== _acSeq.get(listId) || document.activeElement !== input || input.value !== query) return;
     // Build items with DOM APIs so titles containing quotes can't break out
     // into JS execution (previous inline onclick was XSS-exploitable).
     list.replaceChildren(...titles.map(t => {
@@ -6576,15 +6626,17 @@ async function _fetchAutocompleteNow(query, listId, inputId) {
       item.addEventListener('click', () => selectArticle(inputId, listId, t));
       return item;
     }));
-    list.classList.add('show');
+    list.classList.toggle('show', titles.length > 0);
   } catch(e) {
     console.error('Autocomplete error:', e);
   }
 }
 
 function selectArticle(inputId, listId, title) {
-  document.getElementById(inputId).value = title;
-  document.getElementById(listId).classList.remove('show');
+  const input = document.getElementById(inputId);
+  input.value = title;
+  closeAutocomplete(listId);
+  input.blur(); // puts the phone keyboard away, off the Start button
   broadcastWordUpdate();
 }
 
@@ -6793,6 +6845,7 @@ function copyCodeFallback(ok, fail) {
 }
 
 function startMultiplayerGame(btn) {
+  closeAllAutocomplete();
   isQuickPlaySession = false;
   // Marathon is server-generated — nothing to validate from the lobby.
   if (mpCurrentMode === 'marathon') {
@@ -7870,6 +7923,93 @@ let _loadArticleSeq = 0;
 // navigateTo). Used so a failed load can undo the move server-side only when it
 // was a genuine forward move, not a reload of an existing path node.
 let _forwardNavTitle = null;
+// Article HTML is user-editable, so its inline styles, ids and form controls are
+// never passed to the sanitizer's output: vandalism must not cover or imitate
+// the game's interface. Infoboxes, maps and charts need some inline layout, so
+// it is rebuilt from this list after sanitizing. Anything not listed is lost,
+// on purpose: position fixed/sticky, z-index, transform, background images,
+// animation, large offsets.
+const WIKI_STYLE_RULES = (() => {
+  // `min` is in em (16px); `max` overrides the upper bound per unit.
+  const len = (min = 0, max = {}) => {
+    const top = { px: 2000, pt: 1500, em: 100, ex: 200, rem: 100, '%': 100, ...max };
+    return (v) => {
+      const m = /^(-?(?:\d+|\d*\.\d+))(px|pt|em|ex|rem|%)?$/.exec(v);
+      if (!m) return false;
+      const n = Number(m[1]);
+      return m[2] ? n >= min * (m[2] === 'px' || m[2] === 'pt' ? 16 : 1) && n <= top[m[2]] : n === 0;
+    };
+  };
+  const words = (list) => { const set = new Set(list.split(' ')); return (v) => set.has(v); };
+  const either = (...tests) => (v) => tests.some(t => t(v));
+  const color = (v) => /^(#[0-9a-f]{3,8}|[a-z]+|rgba?\([\d\s.,%/]+\))$/i.test(v);
+  const size = either(len(), words('auto'));
+  const gap = either(len(), words('normal'));
+  const text = { px: 48, pt: 36, em: 4, ex: 8, rem: 4, '%': 300 };
+  const rules = {
+    'width': size, 'max-width': either(len(), words('none')), 'min-width': size, 'height': size,
+    'color': color, 'background-color': color,
+    'display': words('inline inline-block block table table-row table-cell flex inline-flex list-item'),
+    'flex-wrap': words('wrap nowrap'), 'align-items': words('center flex-start flex-end stretch baseline'),
+    'row-gap': gap, 'column-gap': gap,
+    'column-width': size, 'column-count': words('auto 1 2 3 4 5 6'),
+    'float': words('left right none'), 'clear': words('left right both none'),
+    'text-align': words('left right center justify start end'),
+    'vertical-align': either(len(-3), words('baseline top middle bottom text-top text-bottom sub super')),
+    'white-space': words('normal nowrap pre pre-wrap pre-line'),
+    'white-space-collapse': words('collapse preserve preserve-breaks break-spaces'),
+    'text-wrap-mode': words('wrap nowrap'),
+    'text-indent': len(-3),
+    'text-decoration-line': words('none underline overline line-through'),
+    'font-size': either(len(0, text), words('inherit xx-small x-small small medium large x-large smaller larger')),
+    'font-weight': words('normal bold bolder lighter 100 200 300 400 500 600 700 800 900'),
+    'font-style': words('normal italic oblique'),
+    'line-height': either(len(0, text), words('normal inherit'), v => /^[0-3](\.\d+)?$/.test(v)),
+    'list-style-type': words('none disc circle square decimal lower-alpha upper-alpha lower-roman upper-roman'),
+    'overflow-x': words('visible hidden auto clip'), 'overflow-y': words('visible hidden auto clip'),
+    'border-collapse': words('collapse separate'), 'box-sizing': words('border-box content-box'),
+    // Maps and diagrams place their labels with these. The article element's
+    // "contain" keeps them inside the article.
+    'position': words('static relative absolute'),
+    // Drawn widgets (Moon phase) are built from these; all are clipped to the
+    // article by its "contain".
+    'opacity': (v) => /^(0|1|0?\.\d+)$/.test(v),
+    'max-height': either(len(), words('none')), 'min-height': size,
+    'transform': (v) => /^((translate[XY]?|rotate|scale[XY]?)\(-?[\d.]+(px|em|%|deg)?(, -?[\d.]+(px|em|%)?)?\) ?)+$/.test(v),
+    'clip-path': (v) => /^polygon\((-?[\d.]+(px|%)? -?[\d.]+(px|%)?(, |(?=\))))+\)$/.test(v),
+    'visibility': words('hidden visible'),
+    'table-layout': words('auto fixed'), 'font-variant-numeric': words('normal tabular-nums lining-nums'),
+  };
+  for (const side of ['top', 'right', 'bottom', 'left']) {
+    rules[side] = either(len(-4), words('auto'));
+    rules['margin-' + side] = either(len(-2, { px: 600, em: 30 }), words('auto'));
+    rules['padding-' + side] = len(0, { px: 200, em: 12 });
+    rules[`border-${side}-width`] = either(len(0, { px: 20, em: 2 }), words('thin medium thick'));
+    rules[`border-${side}-style`] = words('none hidden solid dashed dotted double');
+    rules[`border-${side}-color`] = color;
+  }
+  for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+    rules[`border-${corner}-radius`] = len(0, { px: 10000 });
+  }
+  return new Map(Object.entries(rules));
+})();
+
+// cssText holding only the listed properties of `style` whose values pass.
+// Images keep their CSS size cap and corners; links keep the game's colours.
+function vetWikiStyle(style, el) {
+  const tag = el.localName;
+  let css = '';
+  for (const prop of style) {
+    if (tag === 'img' && (prop === 'height' || prop === 'max-width' || prop.endsWith('radius'))) continue;
+    if (tag === 'a' && prop === 'color') continue;
+    // The browser has already done the sums: calc(1em) is 1em.
+    const value = style.getPropertyValue(prop).replace(/calc\(([^()]+)\)/g, '$1');
+    const test = WIKI_STYLE_RULES.get(prop);
+    if (test && test(value)) css += `${prop}:${value};`;
+  }
+  return css;
+}
+
 async function loadArticle(title) {
   const seq = ++_loadArticleSeq;
   const container = document.getElementById('wikiContainer');
@@ -7898,6 +8038,10 @@ async function loadArticle(title) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(html, 'text/html');
 
+    // These are the game's own markers; drop any the article brought.
+    const OWN_ATTRS = ['data-article', 'data-scroll', 'data-section-id', 'data-toc', 'data-toc-target', 'data-wsr-style'];
+    doc.querySelectorAll(OWN_ATTRS.map(a => `[${a}]`).join(',')).forEach(el => OWN_ATTRS.forEach(a => el.removeAttribute(a)));
+
     // Remove non-content elements
     doc.querySelectorAll(
       '.mw-editsection, .reference, .reflist, .navbox, .sistersitebox, ' +
@@ -7914,16 +8058,9 @@ async function loadArticle(title) {
       '.geo-default, .geo-dms, .geo-dec, #coordinates'
     ).forEach(el => el.remove());
 
-    // Style images to fit nicely (keep them visible)
-    doc.querySelectorAll('img').forEach(img => {
-      img.style.maxWidth = '100%';
-      img.style.height = 'auto';
-      img.style.borderRadius = '8px';
-    });
     // Remove file description links but keep the images themselves
     doc.querySelectorAll('.mw-file-description').forEach(el => {
       el.removeAttribute('href');
-      el.style.cursor = 'default';
     });
 
     // Remove sidebar/nav tables but keep infoboxes
@@ -7974,8 +8111,6 @@ async function loadArticle(title) {
         a.setAttribute('data-scroll', frag);
         a.setAttribute('tabindex', '0');
         a.setAttribute('role', 'link');
-        a.style.cursor = 'pointer';
-        a.style.color = '#3366cc';
       } else if (target && !redLink && !selfLink && !isNamespaceLink(target)) {
         a.setAttribute('data-article', target);
         // The href is gone, so without an explicit tabindex+role the link is
@@ -7983,12 +8118,37 @@ async function loadArticle(title) {
         // can't play. Make every navigable link a proper, operable control.
         a.setAttribute('tabindex', '0');
         a.setAttribute('role', 'link');
-        a.style.cursor = 'pointer';
-        a.style.color = '#3366cc';
       } else {
-        a.style.color = '#666';
-        a.style.cursor = 'default';
+        a.classList.add('wiki-dead');
       }
+    });
+
+    // Wikipedia hides sort keys, the spare copy of a formula and the like with
+    // inline styles, which are about to go. Remove what is display:none. One
+    // that holds article links is only hidden, so the links stay as they were.
+    // (visibility:hidden reserves space, so it is in the style list instead.)
+    doc.querySelectorAll('[style]').forEach(el => {
+      if (el.style.display !== 'none') return;
+      if (el.matches('a[data-article]') || el.querySelector('a[data-article]')) el.setAttribute('hidden', '');
+      else el.remove();
+    });
+
+    // Same-page "§" links can point at any element with an id. Ids do not
+    // survive sanitizing, so mark the targets.
+    doc.querySelectorAll('a[data-scroll]').forEach(a => {
+      const frag = a.getAttribute('data-scroll');
+      const target = doc.getElementById(frag);
+      if (target) target.setAttribute('data-section-id', frag);
+    });
+
+    // Set the listed styles aside; they are applied after sanitizing. Templates
+    // write var(--x, fallback) with variables this page does not define; a
+    // shorthand holding one parses to nothing, so put the fallback in first.
+    doc.querySelectorAll('[style]').forEach(el => {
+      const raw = el.getAttribute('style');
+      if (raw.includes('var(')) el.setAttribute('style', raw.replace(/var\(\s*--[\w-]+\s*,\s*(#[0-9a-fA-F]+|[\w.%-]+)\s*\)/g, '$1'));
+      const css = vetWikiStyle(el.style, el);
+      if (css) el.setAttribute('data-wsr-style', css);
     });
 
     // Build table of contents from remaining h2 headings
@@ -7999,10 +8159,8 @@ async function loadArticle(title) {
       tocHeadings.forEach((h, i) => {
         const text = h.textContent.trim();
         if (!text) return;
-        const id = 'toc-section-' + i;
-        if (h.id) h.setAttribute('data-section-id', h.id); // keep Wikipedia's id for same-page "§" links
-        h.id = id;
-        tocItems.push(`<a class="wiki-toc-item" href="#${id}">${esc(text)}</a>`);
+        h.setAttribute('data-toc-target', i);
+        tocItems.push(`<a class="wiki-toc-item" data-toc="${i}" href="#">${esc(text)}</a>`);
       });
       if (tocItems.length > 0) {
         tocHtml = `<div class="wiki-toc"><span class="wiki-toc-label">Contents</span><div class="wiki-toc-list">${tocItems.join('')}</div></div>`;
@@ -8010,18 +8168,35 @@ async function loadArticle(title) {
     }
 
     const titleHtml = `<h1 class="wiki-page-title">${esc(title.replace(/_/g, ' '))}</h1>`;
-    // Sanitize wiki HTML before injection. data-article (our internal link
-    // marker) must be explicitly allowed since DOMPurify strips unknown data-*
-    // attrs with the default config. FAIL CLOSED: if the sanitizer somehow
+    // Sanitize wiki HTML before injection. DOMPurify keeps data-* by default,
+    // which carries our markers through; tabindex and role are added for the
+    // links. FAIL CLOSED: if the sanitizer somehow
     // isn't available, throw rather than inject unsanitized remote HTML —
     // Wikipedia content is user-editable, so raw injection would be stored XSS.
     if (typeof DOMPurify === 'undefined' || !DOMPurify.sanitize) {
       throw new Error('sanitizer unavailable');
     }
-    const wikiBody = DOMPurify.sanitize(doc.body.innerHTML, { ADD_ATTR: ['data-article', 'data-scroll', 'data-section-id', 'tabindex', 'role'] });
+    // Forbidden elements lose the tag and keep their text. "area" would be a
+    // link the game does not handle.
+    const wikiBody = DOMPurify.sanitize(doc.body.innerHTML, {
+      ADD_ATTR: ['tabindex', 'role'],
+      FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'option', 'optgroup',
+        'selectedcontent', 'fieldset', 'legend', 'label', 'output', 'datalist', 'progress', 'meter',
+        'dialog', 'map', 'area'],
+      FORBID_ATTR: ['style', 'id', 'name', 'form', 'action', 'formaction', 'formmethod', 'formtarget',
+        'formenctype', 'formnovalidate', 'popover', 'popovertarget', 'popovertargetaction',
+        'command', 'commandfor', 'autofocus', 'accesskey', 'usemap', 'xlink:href'],
+    });
     if (seq !== _loadArticleSeq) return; // a newer load superseded us — don't render stale content
     if (title === _forwardNavTitle) _forwardNavTitle = null; // forward move loaded fine — nothing to undo
     content.innerHTML = titleHtml + tocHtml + wikiBody;
+    // Vetted a second time, so only listed values can ever be applied.
+    const scratch = document.createElement('span').style;
+    content.querySelectorAll('[data-wsr-style]').forEach(el => {
+      scratch.cssText = el.getAttribute('data-wsr-style');
+      el.removeAttribute('data-wsr-style');
+      el.style.cssText = vetWikiStyle(scratch, el);
+    });
     content.style.display = 'block';
     loading.style.display = 'none';
 
@@ -8045,15 +8220,14 @@ async function loadArticle(title) {
         if (scrollLink) {
           e.preventDefault();
           const frag = scrollLink.getAttribute('data-scroll');
-          const el = document.getElementById(frag)
-            || content.querySelector(`[data-section-id="${CSS.escape(frag)}"]`);
+          const el = content.querySelector(`[data-section-id="${CSS.escape(frag)}"]`);
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
           return;
         }
-        const toc = e.target.closest('.wiki-toc-item');
+        const toc = e.target.closest('a[data-toc]');
         if (toc) {
           e.preventDefault();
-          const target = document.getElementById(toc.getAttribute('href').slice(1));
+          const target = content.querySelector(`[data-toc-target="${CSS.escape(toc.getAttribute('data-toc'))}"]`);
           if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       };
