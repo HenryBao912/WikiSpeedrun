@@ -49,29 +49,42 @@ Module._load = function (request) {
       if (!/insert into daily_results/.test(sql)) return { rows: [] };
       if (process.env.STUB_DB === 'hang') return new Promise(() => {});
       await new Promise(r => setTimeout(r, 400));
-      out({ event: 'stub_write', name: p[2] });
+      out({ event: 'stub_write', name: p[2], won: p[4] });
       return { rows: [] };
     }
   } };
 };
 // Wikipedia: every page's link list is held for good; the rest answers.
+// A test can answer one later: a "Page|Link" line on stdin.
+const gates = new Map(); // page -> { links, waiting }
+const gate = t => gates.get(t) || gates.set(t, { links: null, waiting: [] }).get(t);
+if (process.env.STUB_GATE) process.stdin.on('data', d => {
+  for (const line of String(d).split('\\n').filter(Boolean)) {
+    const [page, link] = line.split('|');
+    gate(page).links = [{ ns: 0, title: link }];
+    gate(page).waiting.splice(0).forEach(f => f());
+  }
+});
 https.get = function (url, opts, cb) {
   const p = Object.fromEntries(new URL(String(url)).searchParams);
   const req = new EventEmitter();
   req.setTimeout = () => req;
   req.destroy = () => req;
-  if (p.prop === 'links' && !p.pltitles) return req;
-  setTimeout(() => {
+  const listing = p.prop === 'links' && !p.pltitles;
+  const page = String(p.titles || '').replace(/_/g, ' ');
+  const answer = () => {
     const res = new EventEmitter();
     Object.assign(res, { statusCode: 200, headers: {}, complete: true });
     cb(res);
     const title = String(p.titles || p.bltitle || '').replace(/_/g, ' ');
     res.emit('data', JSON.stringify(p.list === 'backlinks'
       ? { query: { backlinks: Array.from({ length: 20 }, (_, i) => ({ ns: 0, title: title + ' back ' + i })) } }
-      : { query: { pages: { 1: { ns: 0, title } } } }));
+      : { query: { pages: { 1: { ns: 0, title, ...(listing && { links: gate(page).links }) } } } }));
     res.emit('end');
     req.emit('close');
-  }, 10);
+  };
+  if (!listing || gate(page).links) setTimeout(answer, 10);
+  else gate(page).waiting.push(answer);
   return req;
 };
 `);
@@ -91,7 +104,7 @@ const children = [];
 function start(env = {}) {
   const child = spawn(process.execPath, ['-r', preload, serverPath], {
     env: { PATH: process.env.PATH, PORT: '0', DATABASE_URL: 'postgres://localhost/stub', ...env },
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['pipe', 'pipe', 'pipe'],
   });
   children.push(child);
   const logs = [];
@@ -229,7 +242,26 @@ const has = (server, event) => server.logs.find(l => l.event === event);
     && srv.logs.map(l => l.event).lastIndexOf('stub_write') < srv.logs.findIndex(l => l.event === 'stub_pool_end'));
   ok('and counted', has(srv, 'daily_results_loaded')?.saved === 3);
 
-  say('── 5. require() ──');
+  say('── 5. SIGTERM between two slow clicks, the second one winning ──');
+  srv = start({ STUB_GATE: '1' });
+  await srv.ready;
+  const d = await connect();
+  const run = await startDaily(d);
+  const spaced = t => t.replace(/_/g, ' ');
+  const [from, to] = [run.origin || run.pair?.origin, run.destination || run.pair?.destination];
+  act(d, { type: 'navigate', article: 'Middle' });
+  await sleep(100);
+  act(d, { type: 'navigate', article: to.replace(/ /g, '_') }); // queued behind it
+  setTimeout(() => srv.child.stdin.write(`${spaced(from)}|Middle\n`), 2500);
+  setTimeout(() => srv.child.stdin.write(`Middle|${spaced(to)}\n`), 4900);
+  await sleep(400);
+  x = await term(srv);
+  ok(`exit 0 (${x?.code ?? x?.signal}) in ${x?.ms} ms`, x?.code === 0 && x.ms < 8000);
+  const row = has(srv, 'stub_write');
+  ok(`the win is in the table (won: ${row?.won})`, row?.won === true
+    && srv.logs.indexOf(row) < srv.logs.findIndex(l => l.event === 'stub_pool_end'));
+
+  say('── 6. require() ──');
   const t0 = Date.now();
   const req = spawn(process.execPath, ['-r', preload, '-e', `require(${JSON.stringify(serverPath)})`], {
     env: { PATH: process.env.PATH, DATABASE_URL: 'postgres://localhost/stub', STUB_DB: 'down' }, stdio: 'ignore',
@@ -238,7 +270,7 @@ const has = (server, event) => server.logs.find(l => l.event === event);
   const code = await Promise.race([new Promise(r => req.on('exit', r)), sleep(8000).then(() => 'still running')]);
   ok(`the process ends by itself, database down (${code}, ${Date.now() - t0} ms)`, code === 0);
 
-  say('── 6. railway.json ──');
+  say('── 7. railway.json ──');
   // npm doesn't pass SIGTERM on, and Railway's default is 0 s before SIGKILL.
   const { deploy } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'railway.json'), 'utf8'));
   const hard = Number(/SHUTDOWN_HARD_MS = (\d+)/.exec(fs.readFileSync(serverPath, 'utf8'))?.[1]);

@@ -1607,6 +1607,11 @@ function trackDailyCheck(run, promise) {
   q.busy.add(tracked);
 }
 const waitingDailyRows = () => [...dailyQueues.values()].map(q => q.done).filter(Boolean);
+async function dailyChecksDone() {
+  let busy;
+  while ((busy = [...dailyQueues.values()].flatMap(q => [...q.busy])).length) await Promise.all(busy);
+}
+
 async function dailyQueueIdle(q) {
   let released = false;
   dailyWaitsReleased.then(() => { released = true; });
@@ -4192,7 +4197,7 @@ async function handleAction(playerId, msg, req = null) {
   if (msg.type === 'navigate' || msg.type === 'navigate_undo' || (daily && (msg.type === 'give_up_vote' || msg.type === 'end_round'))) {
     const round = roundOf(playerId);
     // A daily click counts from arrival: a loss saved meanwhile (a second tab)
-    // waits for it.
+    // waits for it, and so does shutdown.
     let done;
     if (room?.dailyRun && msg.type === 'navigate') trackDailyCheck(room.dailyRun, new Promise(r => { done = r; }));
     return serializePerPlayer(playerId, () => {
@@ -5955,7 +5960,9 @@ async function shutdown() {
     await within(closed, 4000);
     clearInterval(sweep);
     server.closeAllConnections();
-    if (waitingDailyRows().length) await within(Promise.all(waitingDailyRows()), 1500);
+    // Daily clicks still queued or being checked get what is left, less the
+    // second the writes need.
+    await within(dailyChecksDone(), hardAt - Date.now() - 1000);
     releaseDailyWaits();
     await Promise.all(waitingDailyRows());
     if (pgPool) {
