@@ -1442,12 +1442,13 @@ function publicIp(value) {
   return NON_PUBLIC_V4.check(ip, 'ipv4') ? null : ip;
 }
 
-// The visitor's address, or null when we can't tell. Railway sets X-Real-IP.
-// X-Forwarded-For is not read at all: a client can write what it likes there.
+// The visitor's address, or null when we can't tell. Railway sets X-Real-IP,
+// and only that counts: the socket's peer may be a proxy shared by many
+// players. X-Forwarded-For is not read at all: a client can write what it likes there.
 // Null means every per-IP limit is skipped (the global caps still apply).
 let clientIpUnknownLogged = false;
 function clientIpFromReq(req) {
-  const ip = publicIp(req.headers['x-real-ip']) || publicIp(req.socket?.remoteAddress);
+  const ip = publicIp(req.headers['x-real-ip']);
   if (!ip && !clientIpUnknownLogged && process.env.RAILWAY_ENVIRONMENT) {
     clientIpUnknownLogged = true;
     logEvent('client_ip_unknown', {});

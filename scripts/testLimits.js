@@ -4,7 +4,7 @@
 // that only records queries. ~5s.
 //
 //   1. The client address comes from X-Real-IP (public addresses only), never
-//      from X-Forwarded-For. An address we can't know is null, not a proxy's.
+//      from X-Forwarded-For or the socket. An address we can't know is null, not a proxy's.
 //   2. Per-IP limits count IPv6 by /64.
 //   3. Global caps on /clientlog and /pageview, spent only by requests that
 //      would be recorded. Unknown addresses skip the per-IP limits. /perf's
@@ -103,7 +103,8 @@ const passed = list => list.filter(x => x.status === 200).length;
   ok(`private, loopback, link-local, CGNAT and ULA are unknown (${leaked.join(' ') || 'all null'})`, leaked.length === 0);
   ok('neighbours of those ranges are public', ['172.32.0.1', '172.15.0.1', '100.128.0.1', '100.63.0.1', '2001:4860::1'].every(a => ipOf(a) === a));
   ok('junk, lists and over-long values are not used', ['abc', '1.2.3.4, 5.6.7.8', '999.1.1.1', '2'.repeat(5000)].every(a => ipOf(a) === null));
-  ok('falls back to a public socket address', ipOf('nonsense', '203.0.113.9') === '203.0.113.9' && ipOf(undefined, '::ffff:203.0.113.9') === '203.0.113.9');
+  // A public peer can be a proxy that many players share.
+  ok('the socket address is never used', ipOf(undefined, '203.0.113.9') === null && ipOf('nonsense', '::ffff:203.0.113.9') === null);
   ok(`client_ip_unknown is logged once (${logs.filter(l => l.event === 'client_ip_unknown').length})`, logs.filter(l => l.event === 'client_ip_unknown').length === 1);
 
   say('── 2. IPv6 counts by /64 ──');
