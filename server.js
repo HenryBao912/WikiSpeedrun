@@ -5949,6 +5949,9 @@ async function shutdown() {
   const counts = { sessions: players.size, dailyWaiting: waitingDailyRows().length, dailyWrites: pendingDailyWrites.size };
   logEvent('shutdown_start', counts);
   try {
+    // A table that never came up: try again now, not after the waits below,
+    // which can use up the time. Results so far are only in memory.
+    if (dailyLeaderboards.size) initDailyResults();
     const closed = new Promise(r => server.close(r));
     for (const tid of pendingDisconnects.values()) clearTimeout(tid);
     pendingDisconnects.clear();
