@@ -370,12 +370,14 @@ async function initEventsTable() {
 // The in-memory board stays the source for reads; this is write-through plus
 // a reload at boot. Every failure is logged and swallowed, like analytics.
 let dailyResultsReady = false;
-let dailyInitRunning = false;
+let dailyInit = null; // the run in progress; shutdown waits for it
 let dailyRetryTimer = null;
 let dailyRetryMs = 5000; // doubles to a minute while Postgres stays away
-async function initDailyResults() {
-  if (!pgPool || dailyResultsReady || dailyInitRunning) return;
-  dailyInitRunning = true;
+function initDailyResults() {
+  if (!dailyInit && pgPool && !dailyResultsReady) dailyInit = runDailyInit().finally(() => { dailyInit = null; });
+  return dailyInit || Promise.resolve();
+}
+async function runDailyInit() {
   clearTimeout(dailyRetryTimer);
   try {
     await pgPool.query(`
@@ -415,23 +417,20 @@ async function initDailyResults() {
     dailyResultsReady = true;
     // Write what was played before the table was reachable. One at a time: a
     // long outage's worth at once would time out waiting for a connection.
-    let saved = 0;
+    let saved = 0, failed = 0;
     for (const [date, board] of dailyLeaderboards) {
       if (date < cutoff) continue;
       for (const e of board.filter(x => !stored.has(`${date}|${x.anonId}`))) {
-        await persistDailyResult(date, e);
-        saved++;
+        if (await persistDailyResult(date, e)) saved++; else failed++;
       }
     }
-    logEvent('daily_results_loaded', { rows: rows.length, saved });
+    logEvent('daily_results_loaded', { rows: rows.length, saved, ...(failed && { failed }) });
   } catch (e) {
     console.error('Daily results: init/load failed:', e.message);
     logEvent('daily_results_init_failed', { message: e.message, retryMs: dailyRetryMs });
     dailyRetryTimer = setTimeout(initDailyResults, dailyRetryMs);
     dailyRetryTimer.unref?.(); // scripts/ require this file and must still exit
     dailyRetryMs = Math.min(dailyRetryMs * 2, 60_000);
-  } finally {
-    dailyInitRunning = false;
   }
 }
 // Until the table is ready a result stays in memory; initDailyResults writes it.
@@ -446,7 +445,7 @@ function persistDailyResult(date, e, updateName = false) {
       Number.isFinite(e.timeMs) ? Math.round(e.timeMs) : null,
       Number.isFinite(e.closestHops) ? e.closestHops : null,
       JSON.stringify(e.path || []), e.ts || Date.now()],
-  ).catch(err => logEvent('daily_result_write_failed', { message: err.message }))
+  ).then(() => true, (err) => { logEvent('daily_result_write_failed', { message: err.message }); return false; })
     .finally(() => pendingDailyWrites.delete(write));
   pendingDailyWrites.add(write);
   return write;
@@ -5823,8 +5822,11 @@ async function shutdown() {
     releaseDailyWaits();
     await Promise.all(pendingDailyRows.values());
     if (pgPool) {
-      // One more try if the table never came up: results are only in memory.
-      if (!dailyResultsReady && dailyLeaderboards.size) await within(initDailyResults(), 1500);
+      // Let an init that is writing results finish, or try once more if the
+      // table never came up: those results are only in memory.
+      if (dailyInit || (!dailyResultsReady && dailyLeaderboards.size)) {
+        await within(initDailyResults(), Math.max(0, hardAt - Date.now() - 1000));
+      }
       clearTimeout(dailyRetryTimer);
       await Promise.all(pendingDailyWrites);
       await within(pgPool.end(), 1000);

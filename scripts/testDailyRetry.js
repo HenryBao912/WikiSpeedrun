@@ -41,6 +41,7 @@ Module._load = function (request) {
       if (down) throw new Error('ECONNREFUSED');
       if (/from daily_results/.test(sql)) return { rows: [...table.values()] };
       if (/insert into daily_results/.test(sql)) {
+        if (p[1] === id(4)) throw new Error('insert refused');
         inserts++;
         const key = `${p[0]}|${p[1]}`;
         if (!table.has(key)) table.set(key, { date: p[0], anon_id: p[1], name: p[2] });
@@ -74,6 +75,7 @@ const entry = (n, name) => ({ anonId: id(n), name, country: null, won: false, st
   s.addLeaderboardEntry(today, entry(1, 'replay'));
   s.addLeaderboardEntry(today, entry(2, 'played while down'));
   s.addLeaderboardEntry(today, entry(3, 'no name yet'));
+  s.addLeaderboardEntry(today, entry(4, 'refused by the database'));
   const third = s.dailyLeaderboards.get(today).find(e => e.anonId === id(3));
   third.name = 'named while down';
   s.persistDailyName(today, third);
@@ -88,8 +90,10 @@ const entry = (n, name) => ({ anonId: id(n), name, country: null, won: false, st
   const board = s.dailyLeaderboards.get(today) || [];
   ok(`what was played meanwhile is in the table (${table.size} rows, ${inserts} inserts)`, table.size === 3 && inserts === 2);
   ok('with the late name', table.get(`${today}|${id(3)}`)?.name === 'named while down');
-  ok('the stored first attempt wins over the replay', board.length === 3 && board.find(e => e.anonId === id(1))?.name === 'first attempt'
+  ok('the stored first attempt wins over the replay', board.length === 4 && board.find(e => e.anonId === id(1))?.name === 'first attempt'
     && table.get(`${today}|${id(1)}`).name === 'first attempt');
+  const loaded = logs.find(l => l.event === 'daily_results_loaded');
+  ok(`only writes that succeeded are counted as saved (${loaded?.saved} saved, ${loaded?.failed} failed)`, loaded?.saved === 2 && loaded?.failed === 1);
   await s.initDailyResults?.();
   ok('once ready it does not run again', attempts.length === 3);
 

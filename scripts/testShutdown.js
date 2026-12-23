@@ -8,7 +8,8 @@
 //      waits on a late check is written before the pool closes, a second
 //      SIGTERM changes nothing.
 //   3. A database that hangs does not keep the process past the hard limit.
-//   4. Requiring server.js, as scripts/ do, still lets the process exit.
+//   4. An init that is still writing results is waited for.
+//   5. Requiring server.js, as scripts/ do, still lets the process exit.
 //   5. railway.json lets the signal reach us, with enough time.
 //
 // --server <path/to/server.js> runs against another copy (next to index.html).
@@ -40,6 +41,11 @@ Module._load = function (request) {
     async end() { out({ event: 'stub_pool_end' }); }
     async query(sql, p) {
       if (process.env.STUB_DB === 'down') throw new Error('ECONNREFUSED');
+      // Down at boot, up at the first retry, and slow to write.
+      if (process.env.STUB_DB === 'late' && sql.includes('create table if not exists daily_results') && !this.tried) {
+        this.tried = true;
+        throw new Error('ECONNREFUSED');
+      }
       if (!/insert into daily_results/.test(sql)) return { rows: [] };
       if (process.env.STUB_DB === 'hang') return new Promise(() => {});
       await new Promise(r => setTimeout(r, 400));
@@ -193,7 +199,24 @@ const has = (server, event) => server.logs.find(l => l.event === event);
   ok(`exit 0 at the hard limit (${x?.code ?? x?.signal}, ${x?.ms} ms)`, x?.code === 0 && x.ms > 7000 && x.ms < 9500);
   ok('logged as timed out', has(srv, 'shutdown_done')?.timedOut === true);
 
-  say('── 4. require() ──');
+  say('── 4. SIGTERM while results from a database outage are being written ──');
+  srv = start({ STUB_DB: 'late' });
+  await srv.ready;
+  for (const n of ['1', '2', '3']) {
+    const p = await connect();
+    await act(p, { type: 'start_daily', name: 'Runner ' + n, anonId: 'v2-' + n.repeat(32) });
+    for (let i = 0; i < 100 && !p.events.some(e => e.type === 'game_start'); i++) await sleep(50);
+    await act(p, { type: 'give_up_vote' });
+  }
+  for (let i = 0; i < 200 && !has(srv, 'stub_write'); i++) await sleep(50); // the retry is writing
+  x = await term(srv);
+  const written = srv.logs.filter(l => l.event === 'stub_write').length;
+  ok(`exit 0 (${x?.code ?? x?.signal}) in ${x?.ms} ms`, x?.code === 0 && x.ms < 8000);
+  ok(`all three rows are written before the pool closes (${written})`, written === 3
+    && srv.logs.map(l => l.event).lastIndexOf('stub_write') < srv.logs.findIndex(l => l.event === 'stub_pool_end'));
+  ok('and counted', has(srv, 'daily_results_loaded')?.saved === 3);
+
+  say('── 5. require() ──');
   const t0 = Date.now();
   const req = spawn(process.execPath, ['-r', preload, '-e', `require(${JSON.stringify(serverPath)})`], {
     env: { PATH: process.env.PATH, DATABASE_URL: 'postgres://localhost/stub', STUB_DB: 'down' }, stdio: 'ignore',
@@ -202,7 +225,7 @@ const has = (server, event) => server.logs.find(l => l.event === event);
   const code = await Promise.race([new Promise(r => req.on('exit', r)), sleep(8000).then(() => 'still running')]);
   ok(`the process ends by itself, database down (${code}, ${Date.now() - t0} ms)`, code === 0);
 
-  say('── 5. railway.json ──');
+  say('── 6. railway.json ──');
   // npm doesn't pass SIGTERM on, and Railway's default is 0 s before SIGKILL.
   const { deploy } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'railway.json'), 'utf8'));
   const hard = Number(/SHUTDOWN_HARD_MS = (\d+)/.exec(fs.readFileSync(serverPath, 'utf8'))?.[1]);
