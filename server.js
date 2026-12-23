@@ -4652,7 +4652,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
           // while this multi-second Wikipedia round-trip is in flight — writing
           // unconditionally would re-grow rp.distances past path length (stale
           // trailing value → wrong live HUD distance) or pollute the next round.
-          if (rp.steps[navStepIndex] !== click.rec) return;
+          if (!rp.steps.includes(click.rec)) return; // steps only leave from the end
           rp.distances[navStepIndex] = dist;
           const currentRoom = rooms.get(rc);
           if (currentRoom && currentRoom.started && currentRoom.players.has(playerId)) {
