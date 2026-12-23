@@ -1,0 +1,97 @@
+#!/usr/bin/env node
+// Foreign client errors — run: node scripts/testForeignErrors.js
+// No network: server.js runs in this process and https.request (the Discord
+// ping) is stubbed. ~3s.
+//
+// A script the browser injects (Google Translate in Chrome on iOS) reports its
+// frames under our page's URL. They point outside the HTML we serve: logged as
+// client_error_foreign, no ping.
+//
+// --server <path/to/server.js> runs against another copy (next to index.html).
+
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const https = require('https');
+const { EventEmitter } = require('events');
+
+const argi = process.argv.indexOf('--server');
+const serverPath = path.resolve(argi >= 0 ? process.argv[argi + 1] : path.join(__dirname, '..', 'server.js'));
+const PORT = 3124;
+const say = (...a) => process.stdout.write(a.join(' ') + '\n');
+
+process.env.DISCORD_WEBHOOK_URL = 'https://discord.invalid/hook';
+for (const k of ['DATABASE_URL', 'GA_MEASUREMENT_ID', 'GA_API_SECRET', 'RAILWAY_ENVIRONMENT']) delete process.env[k];
+let pings = 0;
+https.request = function () {
+  pings++;
+  const req = new EventEmitter();
+  req.setTimeout = req.write = req.end = req.destroy = () => {};
+  return req;
+};
+const logs = [];
+console.log = (line) => { try { logs.push(JSON.parse(line)); } catch (_) {} };
+console.error = () => {};
+
+const tmp = path.join(path.dirname(serverPath), '_testForeignErrors_patched.cjs');
+fs.writeFileSync(tmp, fs.readFileSync(serverPath, 'utf8').replace(/^module\.exports = \{/m, 'module.exports = {\n  server,'));
+let s;
+try { s = require(tmp); } finally { fs.unlinkSync(tmp); }
+
+let pass = 0, fail = 0;
+const ok = (label, cond) => { say((cond ? '  ✅ ' : '  ❌ ') + label); cond ? pass++ : fail++; };
+
+const get = p => new Promise(resolve => http.get({ host: '127.0.0.1', port: PORT, path: p, agent: false }, res => {
+  let body = ''; res.setEncoding('utf8'); res.on('data', d => body += d); res.on('end', () => resolve(body));
+}));
+let n = 0;
+// Returns [logged event, pinged?]. A fresh message each time, past the ping cooldown.
+async function report(stack, extra = {}) {
+  const message = `Maximum call stack size exceeded. #${++n}`;
+  const at = logs.length, before = pings;
+  await new Promise(resolve => {
+    const req = http.request({ host: '127.0.0.1', port: PORT, path: '/clientlog', method: 'POST', agent: false }, res => { res.resume(); res.on('end', resolve); });
+    req.end(JSON.stringify({ message, stack, kind: 'client_error', url: '/r/0194E', ...extra }));
+  });
+  const log = logs.slice(at).find(l => l.message === message);
+  return [log?.event, pings > before, log];
+}
+
+const OURS = 'https://wikispeedrun.io';
+// The stack iPhone Chrome sent.
+const TRANSLATE = ['@:199:68', '@:196:249', '@:199:39', '@:206:51', 'Ck@:236:377', 'Ak@:236:70', 'Ck@:236:403', 'Ak@:236:70']
+  .map(f => f.replace('@:', `@${OURS}/r/0194E:`)).join('\n');
+
+(async () => {
+  await new Promise(r => s.server.listen(PORT, '127.0.0.1', r));
+  const html = await get('/');
+  const lines = html.split(/\r\n|\r|\n/);
+  // Positions that really exist in the page: inside lines of its main script.
+  const inside = lines.map((l, i) => [l.length, i + 1]).filter(([len, i]) => i > 1000 && len > 40).slice(0, 4).map(([len, i]) => `${i}:${len - 5}`);
+  const outside = [`1:400`, `${lines.length + 10}:1`, `${lines.length + 20}:5`, `2:900`];
+  const safari = (where, route = '/') => where.map((p, i) => `f${i}@${OURS}${route}:${p}`).join('\n');
+  const chrome = (where, route = '/') => ['RangeError: x', ...where.map((p, i) => i ? `    at f${i} (${OURS}${route}:${p})` : `    at ${OURS}${route}:${p}`)].join('\n');
+  const foreign = r => r[0] === 'client_error_foreign' && !r[1];
+  const ours = r => r[0] === 'client_error' && r[1];
+
+  say('── Foreign ──');
+  const t = await report(TRANSLATE);
+  ok(`the Translate stack: ${t[0]}, ${t[1] ? 'pinged' : 'no ping'}`, foreign(t));
+  ok('with the same fields', t[2]?.stack === TRANSLATE && t[2]?.path === '/r/0194E' && t[2]?.kind === 'client_error' && 'ua' in t[2]);
+  ok('Chrome format', foreign(await report(chrome(outside))));
+  ok('on a mode page', foreign(await report(safari(outside, '/wiki-race'))));
+  ok('with the last frame cut off', foreign(await report(safari(outside) + `\nf@${OURS}/:2`)));
+  ok('an unhandled rejection too', foreign(await report(TRANSLATE, { kind: 'client_unhandledrejection' })));
+
+  say('── Ours, or can\'t tell ──');
+  ok('frames inside the page', ours(await report(safari(inside))));
+  ok('Chrome format, inside', ours(await report(chrome(inside, '/r/0194e'))));
+  ok('half outside is not more than half', ours(await report(safari([...inside.slice(0, 2), ...outside.slice(0, 2)]))));
+  ok('no stack', ours(await report(null)));
+  ok('frames of /purify.min.js don\'t count', ours(await report(safari(['1:9000', '2:12000'], '/purify.min.js'))));
+  ok('another site\'s frames don\'t count', ours(await report('f@https://example.com/:900:900\ng@https://example.com/:901:901')));
+  ok('a cut column in a full-length stack is not counted', ours(await report(safari(inside.slice(0, 1)) + '\n' + 'x'.repeat(1000) + '\n' + safari(outside.slice(0, 1)))));
+
+  say(`\n${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})().catch(e => { say('❌ crashed:', e.stack || e); process.exit(2); });

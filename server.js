@@ -102,6 +102,35 @@ function isNoiseClientError(message) {
     || /__firefox__|window\.ethereum|\bDarkReader\b|EmptyRanges|runtime\.sendMessage|Distributor\.getValue/i.test(message);
 }
 
+// Is this stack from a script that isn't ours but reports under our page's
+// address? A browser can inject one natively (Chrome on iOS does, with Google
+// Translate), and Safari then gives its frames our URL. Told apart by position,
+// not message: most "our page" frames lie outside the HTML we serve. A tab on
+// an older deploy can look the same, so these are still logged.
+function isForeignStack(stack, host) {
+  if (typeof stack !== 'string') return false;
+  let own = 0, outside = 0;
+  const frames = stack.split('\n');
+  // The page sends the first 1000 characters: the last frame of a full-length
+  // stack may have lost digits of its column, so it isn't counted.
+  if (stack.length >= 1000) frames.pop();
+  for (const frame of frames) {
+    // "fn@url:line:col" (Safari, Firefox) or "at fn (url:line:col)" (Chrome).
+    // A frame cut off before its column doesn't match either.
+    const m = /(https?:\/\/\S+?):(\d+):(\d+)\)?\s*$/.exec(frame);
+    if (!m) continue;
+    let at;
+    try { at = new URL(m[1]); } catch (_) { continue; }
+    if (at.host !== host && at.host !== 'wikispeedrun.io') continue;
+    const route = at.pathname.replace(/(.)\/+$/, '$1');
+    if (!(pageVariants.has(route) || route === '/index.html' || /^\/r\/[0-9a-f]{5}$/i.test(route))) continue;
+    own++;
+    const line = Number(m[2]), column = Number(m[3]);
+    if (!(line >= 1 && line <= pageLineLengths.length && column <= pageLineLengths[line - 1] + 1)) outside++;
+  }
+  return outside * 2 > own;
+}
+
 // Structured session logging. Each call writes a single JSON line to stdout,
 // which Railway captures and lets us grep/jq later. Free-form data field;
 // always includes ISO timestamp + event name.
@@ -806,6 +835,8 @@ const BASE_TAGLINE = 'Navigate Wikipedia | Race to destination';
 
 // pathname -> { raw, gz, br, etag } built once at boot.
 const pageVariants = new Map();
+// Length of each line of the served page, the longest among the routes.
+const pageLineLengths = [];
 let indexHtmlRaw, indexHtmlGz, indexHtmlBr, indexHtmlEtag;
 
 function buildPageVariant(html) {
@@ -842,6 +873,9 @@ function loadIndexHtml() {
       }
     }
     pageVariants.set(route, buildPageVariant(html));
+    html.split(/\r\n|\r|\n/).forEach((line, i) => {
+      pageLineLengths[i] = Math.max(pageLineLengths[i] || 0, line.length);
+    });
   }
   // Legacy aliases — /health and older code paths reference these directly.
   const baseVariant = pageVariants.get('/');
@@ -5229,10 +5263,15 @@ const server = http.createServer(async (req, res) => {
           path: data.url ? String(data.url).slice(0, 200) : null,
           ua: (req.headers['user-agent'] || '').slice(0, 200),
         };
-        logEvent(kind, info);
-        // Dedupe by message + source:line so one recurring client bug pings once.
-        notifyDiscord('🟠', kind, `${kind}|${info.message}|${info.source || ''}:${info.line || ''}`,
-          `${info.message}\n${info.stack || ''}\n@ ${info.path || '?'} · ${info.ua}`);
+        // Someone else's script: logged under its own name, no ping.
+        if (isForeignStack(data.stack, req.headers.host)) {
+          logEvent('client_error_foreign', { kind, ...info });
+        } else {
+          logEvent(kind, info);
+          // Dedupe by message + source:line so one recurring client bug pings once.
+          notifyDiscord('🟠', kind, `${kind}|${info.message}|${info.source || ''}:${info.line || ''}`,
+            `${info.message}\n${info.stack || ''}\n@ ${info.path || '?'} · ${info.ua}`);
+        }
       }
     } catch (_) { /* malformed report — ignore, never error a logging endpoint */ }
     res.writeHead(status);
