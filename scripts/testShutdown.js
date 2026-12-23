@@ -9,6 +9,7 @@
 //      SIGTERM changes nothing.
 //   3. A database that hangs does not keep the process past the hard limit.
 //   4. Requiring server.js, as scripts/ do, still lets the process exit.
+//   5. railway.json lets the signal reach us, with enough time.
 //
 // --server <path/to/server.js> runs against another copy (next to index.html).
 
@@ -200,6 +201,13 @@ const has = (server, event) => server.logs.find(l => l.event === event);
   children.push(req);
   const code = await Promise.race([new Promise(r => req.on('exit', r)), sleep(8000).then(() => 'still running')]);
   ok(`the process ends by itself, database down (${code}, ${Date.now() - t0} ms)`, code === 0);
+
+  say('── 5. railway.json ──');
+  // npm doesn't pass SIGTERM on, and Railway's default is 0 s before SIGKILL.
+  const { deploy } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'railway.json'), 'utf8'));
+  const hard = Number(/SHUTDOWN_HARD_MS = (\d+)/.exec(fs.readFileSync(serverPath, 'utf8'))?.[1]);
+  ok(`node is started directly (${deploy.startCommand})`, /^node /.test(deploy.startCommand));
+  ok(`the platform waits longer (${deploy.drainingSeconds} s) than our hard limit (${hard} ms)`, deploy.drainingSeconds * 1000 > hard);
 
   say(`\n${pass} passed, ${fail} failed`);
 })().catch(e => { say('❌ crashed:', e.stack || e); fail++; })
