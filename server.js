@@ -1,5 +1,6 @@
 const http = require('http');
 const https = require('https');
+const net = require('net');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -36,6 +37,18 @@ const ACTION_REFILL_PER_SEC = 10;
 // real load is nowhere near this — and reconnects are always allowed through so
 // a live player is never bounced when we're near the cap.
 const MAX_SSE_CONNECTIONS = 5000;
+// And per address (see ipLimitKey), so one address can't take all of those
+// places. High on purpose: a school shares one address, a room holds 30, so
+// several full classes with spare tabs must fit.
+const MAX_SSE_PER_IP = Number(process.env.MAX_SSE_PER_IP) || 200; // env override for tests
+// Counted from the player records themselves (grace period included), so there
+// is no second counter to drift. At most 5000 entries, only on a new session.
+function sseSessionsFor(key) {
+  let n = 0;
+  for (const p of players.values()) if (p.ipKey === key) n++;
+  return n;
+}
+let sseIpCapLoggedAt = 0;
 function allowAction(playerId) {
   const now = Date.now();
   let b = actionBuckets.get(playerId);
@@ -87,6 +100,35 @@ function isNoiseClientError(message) {
     // wallet injectors, Dark Reader, Grammarly-style distributors, a Safari ext.
     // These tokens never appear in first-party code, so matching them is safe.
     || /__firefox__|window\.ethereum|\bDarkReader\b|EmptyRanges|runtime\.sendMessage|Distributor\.getValue/i.test(message);
+}
+
+// Is this stack from a script that isn't ours but reports under our page's
+// address? A browser can inject one natively (Chrome on iOS does, with Google
+// Translate), and Safari then gives its frames our URL. Told apart by position,
+// not message: most "our page" frames lie outside the HTML we serve. Only used
+// for reports from the current build; these are still logged.
+function isForeignStack(stack, host) {
+  if (typeof stack !== 'string') return false;
+  let own = 0, outside = 0;
+  const frames = stack.split('\n');
+  // The page sends the first 1000 characters: the last frame of a full-length
+  // stack may have lost digits of its column, so it isn't counted.
+  if (stack.length >= 1000) frames.pop();
+  for (const frame of frames) {
+    // "fn@url:line:col" (Safari, Firefox) or "at fn (url:line:col)" (Chrome).
+    // A frame cut off before its column doesn't match either.
+    const m = /(https?:\/\/\S+?):(\d+):(\d+)\)?\s*$/.exec(frame);
+    if (!m) continue;
+    let at;
+    try { at = new URL(m[1]); } catch (_) { continue; }
+    if (at.host !== host && at.host !== 'wikispeedrun.io') continue;
+    const route = at.pathname.replace(/(.)\/+$/, '$1');
+    if (!(pageVariants.has(route) || route === '/index.html' || /^\/r\/[0-9a-f]{5}$/i.test(route))) continue;
+    own++;
+    const line = Number(m[2]), column = Number(m[3]);
+    if (!(line >= 1 && line <= pageLineLengths.length && column <= pageLineLengths[line - 1] + 1)) outside++;
+  }
+  return outside * 2 > own;
 }
 
 // Structured session logging. Each call writes a single JSON line to stdout,
@@ -328,8 +370,15 @@ async function initEventsTable() {
 // The in-memory board stays the source for reads; this is write-through plus
 // a reload at boot. Every failure is logged and swallowed, like analytics.
 let dailyResultsReady = false;
-async function initDailyResults() {
-  if (!pgPool) return;
+let dailyInit = null; // the run in progress; shutdown waits for it
+let dailyRetryTimer = null;
+let dailyRetryMs = 5000; // doubles to a minute while Postgres stays away
+function initDailyResults() {
+  if (!dailyInit && pgPool && !dailyResultsReady) dailyInit = runDailyInit().finally(() => { dailyInit = null; });
+  return dailyInit || Promise.resolve();
+}
+async function runDailyInit() {
+  clearTimeout(dailyRetryTimer);
   try {
     await pgPool.query(`
       create table if not exists daily_results (
@@ -345,37 +394,50 @@ async function initDailyResults() {
         ts timestamptz not null default now(),
         primary key (date, anon_id)
       )`);
-    dailyResultsReady = true;
     const cutoff = utcDateStr(new Date(Date.now() - MAX_LEADERBOARD_RETENTION_DAYS * 24 * 60 * 60 * 1000));
     const { rows } = await pgPool.query(
       `select to_char(date, 'YYYY-MM-DD') as date, anon_id, name, country, won, steps, time_ms, closest_hops, path,
               (extract(epoch from ts) * 1000)::bigint as ts
          from daily_results where date >= $1`, [cutoff]);
-    let loaded = 0;
+    const stored = new Set();
     for (const r of rows) {
+      stored.add(`${r.date}|${r.anon_id}`);
       let board = dailyLeaderboards.get(r.date);
       if (!board) { board = []; dailyLeaderboards.set(r.date, board); }
-      // A result submitted in the moments between boot and this load is
-      // already on the board (and in the table): keep that one.
-      if (board.some(e => e.anonId === r.anon_id)) continue;
-      board.push({
+      const entry = {
         anonId: r.anon_id, name: r.name, country: r.country, won: r.won, steps: r.steps,
         timeMs: r.time_ms == null ? null : Number(r.time_ms),
         closestHops: r.closest_hops, path: Array.isArray(r.path) ? r.path : [], ts: Number(r.ts),
-      });
-      loaded++;
+      };
+      // A stored row is that id's first attempt. One already on the board was
+      // played while we couldn't read the table, so it is a replay.
+      const at = board.findIndex(e => e.anonId === r.anon_id);
+      if (at >= 0) board[at] = entry; else board.push(entry);
     }
-    logEvent('daily_results_loaded', { rows: loaded });
+    dailyResultsReady = true;
+    // Write what was played before the table was reachable. One at a time: a
+    // long outage's worth at once would time out waiting for a connection.
+    let saved = 0, failed = 0;
+    for (const [date, board] of dailyLeaderboards) {
+      if (date < cutoff) continue;
+      for (const e of board.filter(x => !stored.has(`${date}|${x.anonId}`))) {
+        if (await persistDailyResult(date, e)) saved++; else failed++;
+      }
+    }
+    logEvent('daily_results_loaded', { rows: rows.length, saved, ...(failed && { failed }) });
   } catch (e) {
     console.error('Daily results: init/load failed:', e.message);
-    logEvent('daily_results_init_failed', { message: e.message });
+    logEvent('daily_results_init_failed', { message: e.message, retryMs: dailyRetryMs });
+    dailyRetryTimer = setTimeout(initDailyResults, dailyRetryMs);
+    dailyRetryTimer.unref?.(); // scripts/ require this file and must still exit
+    dailyRetryMs = Math.min(dailyRetryMs * 2, 60_000);
   }
 }
-// A result submitted in the second or two before the table is ready (just
-// after boot) stays memory-only.
+// Until the table is ready a result stays in memory; initDailyResults writes it.
+const pendingDailyWrites = new Set(); // waited for at shutdown
 function persistDailyResult(date, e, updateName = false) {
   if (!pgPool || !dailyResultsReady) return;
-  pgPool.query(
+  const write = pgPool.query(
     `insert into daily_results (date, anon_id, name, country, won, steps, time_ms, closest_hops, path, ts)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, to_timestamp($10 / 1000.0))
      on conflict (date, anon_id) do ${updateName ? 'update set name = excluded.name' : 'nothing'}`,
@@ -383,7 +445,10 @@ function persistDailyResult(date, e, updateName = false) {
       Number.isFinite(e.timeMs) ? Math.round(e.timeMs) : null,
       Number.isFinite(e.closestHops) ? e.closestHops : null,
       JSON.stringify(e.path || []), e.ts || Date.now()],
-  ).catch(err => logEvent('daily_result_write_failed', { message: err.message }));
+  ).then(() => true, (err) => { logEvent('daily_result_write_failed', { message: err.message }); return false; })
+    .finally(() => pendingDailyWrites.delete(write));
+  pendingDailyWrites.add(write);
+  return write;
 }
 // The late "enter your name" step. An upsert, not an update: the name can
 // arrive while the first insert is still in flight on another connection.
@@ -545,8 +610,8 @@ function underPageviewDailyCap(ip) {
 // from up to 12% of sampled sessions (8% of loads, mostly fast players and
 // shared IPs); burst 40 at 30/min, ~3%. Its own bounded Map, so perf reports
 // never spend a visitor's /pageview budget. Global: per-IP limits can't bound
-// total volume (many sources, or forged leftmost X-Forwarded-For hops, each get
-// a fresh bucket), so the endpoint is capped at 30 lines/min (~43k/day at most)
+// total volume (many sources each get a fresh bucket, and an unknown address
+// gets none), so the endpoint is capped at 30 lines/min (~43k/day at most)
 // whatever the source; the 120 burst absorbs a few sampled sessions peaking at
 // once. Expected traffic is ~3k article_load lines/day (~2/min) next to ~18k
 // app log lines/day.
@@ -579,19 +644,7 @@ function flushPerfDrops() {
   perfDrops.global_limited = 0;
   perfDrops.since = now;
 }
-function takeToken(b, max, refillPerSec) {
-  const now = Date.now();
-  // Clamped like allowAction: a backwards wall-clock step must not drain tokens.
-  b.tokens = Math.min(max, b.tokens + (Math.max(0, now - b.last) / 1000) * refillPerSec);
-  b.last = now;
-  if (b.tokens < 1) return false;
-  b.tokens -= 1;
-  return true;
-}
-function allowPerf(ip) {
-  // The key can come from X-Forwarded-For (up to ~16KB of header); a real IP
-  // fits in 45 chars, so cap it to keep the 5000-entry Map small.
-  const key = String(ip).slice(0, 64);
+function allowPerf(key) {
   let b = perfBuckets.get(key);
   if (!b) {
     if (perfBuckets.size > 5000) { const o = perfBuckets.keys().next().value; if (o !== undefined) perfBuckets.delete(o); }
@@ -606,6 +659,25 @@ function allowPerfGlobal() {
   if (takeToken(perfGlobalBucket, PERF_GLOBAL_MAX, PERF_GLOBAL_REFILL_PER_SEC)) return true;
   perfDrops.global_limited++;
   return false;
+}
+
+// Global caps on what /pageview and /clientlog record: per-IP limits can't
+// bound the total. A token is spent only on a request that would be recorded,
+// so bots and junk can't use up the budget. Drops are counted and logged like
+// perfDrops above.
+const pageviewGlobal = { event: 'page_view_dropped', max: 300, perSec: 3, tokens: 300, last: Date.now(), dropped: 0, since: Date.now() };
+const clientLogGlobal = { event: 'client_error_dropped', max: 30, perSec: 0.5, tokens: 30, last: Date.now(), dropped: 0, since: Date.now() };
+function allowGlobal(cap) {
+  if (takeToken(cap, cap.max, cap.perSec)) return true;
+  cap.dropped++;
+  return false;
+}
+function flushGlobalDrops(cap) {
+  const now = Date.now();
+  if (now - cap.since < PERF_DROP_WINDOW_MS) return;
+  if (cap.dropped) logEvent(cap.event, { global_limited: cap.dropped, since: new Date(cap.since).toISOString() });
+  cap.dropped = 0;
+  cap.since = now;
 }
 
 // One /perf report, validated field by field. Every value is client-supplied on
@@ -762,6 +834,11 @@ const BASE_TAGLINE = 'Navigate Wikipedia | Race to destination';
 
 // pathname -> { raw, gz, br, etag } built once at boot.
 const pageVariants = new Map();
+// Length of each line of the served page, the longest among the routes.
+const pageLineLengths = [];
+// Which index.html this is, written into the served page where it says
+// __BUILD_ID__. Error reports send it back.
+let pageBuildId = '';
 let indexHtmlRaw, indexHtmlGz, indexHtmlBr, indexHtmlEtag;
 
 function buildPageVariant(html) {
@@ -777,7 +854,9 @@ function buildPageVariant(html) {
 }
 
 function loadIndexHtml() {
-  const base = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  const source = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
+  pageBuildId = crypto.createHash('sha1').update(source).digest('hex').slice(0, 8);
+  const base = source.split('__BUILD_ID__').join(pageBuildId);
   for (const [route, meta] of Object.entries(PAGE_ROUTES)) {
     let html = base;
     if (meta) {
@@ -798,6 +877,9 @@ function loadIndexHtml() {
       }
     }
     pageVariants.set(route, buildPageVariant(html));
+    html.split(/\r\n|\r|\n/).forEach((line, i) => {
+      pageLineLengths[i] = Math.max(pageLineLengths[i] || 0, line.length);
+    });
   }
   // Legacy aliases — /health and older code paths reference these directly.
   const baseVariant = pageVariants.get('/');
@@ -1329,21 +1411,65 @@ function countryFromHeaders(req) {
   return /^[A-Z]{2}$/.test(code) ? code : null;
 }
 
+// Addresses that can be a visitor's. Private, loopback, link-local, CGNAT and
+// ULA can only be a proxy in front of us: keyed on one of those, every player
+// would share one per-IP budget. For IPv6 only global unicast counts.
+const NON_PUBLIC_V4 = new net.BlockList();
+for (const [addr, bits] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8],
+  ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.168.0.0', 16], ['224.0.0.0', 3]]) {
+  NON_PUBLIC_V4.addSubnet(addr, bits, 'ipv4');
+}
+const PUBLIC_V6 = new net.BlockList();
+PUBLIC_V6.addSubnet('2000::', 3, 'ipv6');
+
+// The eight groups of a valid IPv6 address, as numbers.
+function ipv6Groups(ip) {
+  // URL gives the canonical text: lower-case hex, no dotted tail, one '::'.
+  const [head, tail] = new URL(`http://[${ip.split('%')[0]}]`).hostname.slice(1, -1).split('::');
+  const h = head ? head.split(':') : [];
+  const t = tail ? tail.split(':') : [];
+  const gap = tail === undefined ? [] : Array(8 - h.length - t.length).fill('0');
+  return [...h, ...gap, ...t].map(g => parseInt(g, 16));
+}
+
+function publicIp(value) {
+  let ip = String(value || '').trim();
+  const family = net.isIP(ip);
+  if (!family) return null;
+  if (family === 6) {
+    const g = ipv6Groups(ip);
+    if (!(g.slice(0, 5).every(x => x === 0) && g[5] === 0xffff)) {
+      return PUBLIC_V6.check(ip.split('%')[0], 'ipv6') ? ip : null;
+    }
+    ip = `${g[6] >> 8}.${g[6] & 255}.${g[7] >> 8}.${g[7] & 255}`; // ::ffff:1.2.3.4
+  }
+  return NON_PUBLIC_V4.check(ip, 'ipv4') ? null : ip;
+}
+
+// The visitor's address, or null when we can't tell. Railway sets X-Real-IP,
+// and only that counts: the socket's peer may be a proxy shared by many
+// players. X-Forwarded-For is not read at all: a client can write what it likes there.
+// Null means every per-IP limit is skipped (the global caps still apply).
+let clientIpUnknownLogged = false;
 function clientIpFromReq(req) {
-  // Standard proxy chain: x-forwarded-for is comma-separated, leftmost is original client.
-  const xff = (req.headers['x-forwarded-for'] || '').toString();
-  // Capped: the header can carry ~16KB, and this value keys every per-IP Map
-  // (rate limits, the 50k-entry page-view cap). A real address fits in 45 chars.
-  if (xff) return xff.split(',')[0].trim().slice(0, 64);
-  return req.socket?.remoteAddress || null;
+  const ip = publicIp(req.headers['x-real-ip']);
+  if (!ip && !clientIpUnknownLogged && process.env.RAILWAY_ENVIRONMENT) {
+    clientIpUnknownLogged = true;
+    logEvent('client_ip_unknown', {});
+  }
+  return ip;
+}
+
+// What the per-IP limits count by. IPv6: the /64, since one host usually has a
+// whole /64 of addresses to pick from.
+function ipLimitKey(req) {
+  const ip = clientIpFromReq(req);
+  if (!ip || net.isIP(ip) === 4) return ip;
+  return ipv6Groups(ip).slice(0, 4).map(g => g.toString(16)).join(':') + '::/64';
 }
 
 async function lookupCountryByIp(ip) {
   if (!ip) return null;
-  // Skip private / loopback ranges (common in local dev) — no point geolocating.
-  if (ip === '127.0.0.1' || ip === '::1' || ip.startsWith('10.') || ip.startsWith('192.168.') || ip.startsWith('172.')) {
-    return null;
-  }
   if (ipCountryCache.has(ip)) return ipCountryCache.get(ip);
   try {
     const ctrl = new AbortController();
@@ -1456,28 +1582,106 @@ function getLeaderboard(date, limit = LEADERBOARD_MAX_ROWS) {
   return sortLeaderboard(dailyLeaderboards.get(date) || []).slice(0, limit);
 }
 
+// A daily click check or win check can outlast the reply to the player, and
+// the round (see 'navigate'). The board is public, so rows wait until nothing
+// is being checked for that (date, id); then the attempt that ended first
+// goes in first, so it stays first attempt only.
+const DAILY_CHECK_WAIT_MS = 60_000; // then accept: the checks fail open anyway
+const dailyQueues = new Map(); // "date|anonId" -> { busy, rows, done }
+let releaseDailyWaits; // shutdown: add the waiting rows now
+const dailyWaitsReleased = new Promise(r => { releaseDailyWaits = r; });
+
+function dailyQueue(key) {
+  let q = dailyQueues.get(key);
+  if (!q) dailyQueues.set(key, q = { busy: new Set(), rows: [], done: null });
+  return q;
+}
+function dropIdleDailyQueue(key, q) {
+  if (!q.busy.size && !q.rows.length && !q.done && dailyQueues.get(key) === q) dailyQueues.delete(key);
+}
+// Hold the rows of `run`'s player until `promise` settles.
+function trackDailyCheck(run, promise) {
+  const q = dailyQueue(run.key);
+  const tracked = promise.catch(e => logEvent('daily_check_error', { message: e && e.message }))
+    .finally(() => { q.busy.delete(tracked); dropIdleDailyQueue(run.key, q); });
+  q.busy.add(tracked);
+}
+const waitingDailyRows = () => [...dailyQueues.values()].map(q => q.done).filter(Boolean);
+async function dailyChecksDone() {
+  let busy;
+  while ((busy = [...dailyQueues.values()].flatMap(q => [...q.busy])).length) await Promise.all(busy);
+}
+
+async function dailyQueueIdle(q) {
+  let released = false;
+  dailyWaitsReleased.then(() => { released = true; });
+  while (q.busy.size && !released) await Promise.race([Promise.all(q.busy), dailyWaitsReleased]);
+}
+
+// row: { date, room, entry, records (the steps of the finished path), endedAt }
+function addDailyRow(run, row) {
+  const q = dailyQueue(run.key);
+  run.row = row;
+  q.rows.push(row);
+  if (q.done) return;
+  if (!q.busy.size) return commitDailyRows(run.key, q);
+  q.done = within(dailyQueueIdle(q), DAILY_CHECK_WAIT_MS).then((v) => {
+    if (v === LATE) logEvent('daily_check_wait_timeout', { pending: q.busy.size });
+    q.done = null;
+    commitDailyRows(run.key, q);
+  }).catch(e => logEvent('daily_result_add_failed', { message: e && e.message }));
+}
+
+function commitDailyRows(key, q) {
+  for (const row of q.rows.splice(0).sort((a, b) => a.endedAt - b.endedAt)) {
+    row.committed = true;
+    const bad = row.records.find(r => r.illegal);
+    if (bad) {
+      logEvent('daily_result_voided', { date: row.date, ...bad.illegal });
+      continue;
+    }
+    // Now, not at game over: update_daily_name may have come in between.
+    row.entry.name = row.room.dailyName || 'Anonymous';
+    addLeaderboardEntry(row.date, row.entry);
+  }
+  dropIdleDailyQueue(key, q);
+}
+
+// The board entry for a finished path.
+function dailyEntry(room, path, distances, won, timeMs) {
+  const hops = (distances || []).filter(d => d != null && Number.isFinite(d));
+  return {
+    anonId: room.dailyAnonId,
+    name: null, // read when the row is added
+    country: room.dailyCountry || null,
+    won,
+    steps: Math.max(0, (path?.length || 1) - 1),
+    timeMs,
+    closestHops: hops.length ? Math.min(...hops) : null,
+    // Full path lets the leaderboard's click-to-expand show real player
+    // routes. Capped to keep payloads bounded if someone visits 100 articles.
+    path: Array.isArray(path) ? path.slice(0, 50) : [],
+    ts: Date.now(),
+  };
+}
+
 // Called from game_over sites for daily rooms. Idempotent — relies on
 // addLeaderboardEntry's first-attempt-only guard (per anonId).
-function submitDailyToLeaderboard(room, gaveUp) {
+function submitDailyToLeaderboard(room, gaveUp, at = Date.now()) {
   if (!room.daily || !room.dailyMeta || !room.dailyAnonId) return;
   if (room.dailySubmitted) return;
   room.dailySubmitted = true;
   // Singleplayer rooms have one entry; if multiplayer dailies are added later
   // this loop already supports multiple players per room.
   for (const [pid, rp] of room.players.entries()) {
-    const distances = (rp.distances || []).filter(d => d != null && Number.isFinite(d));
-    addLeaderboardEntry(room.dailyMeta.date, {
-      anonId: room.dailyAnonId,
-      name: room.dailyName || 'Anonymous',
-      country: room.dailyCountry || null,
-      won: !gaveUp && rp.finished,
-      steps: Math.max(0, (rp.path?.length || 1) - 1),
-      timeMs: rp.finishTime || (room.startTime ? Date.now() - room.startTime : null),
-      closestHops: distances.length ? Math.min(...distances) : null,
-      // Full path lets the leaderboard's click-to-expand show real player
-      // routes. Capped to keep payloads bounded if someone visits 100 articles.
-      path: Array.isArray(rp.path) ? rp.path.slice(0, 50) : [],
-      ts: Date.now(),
+    const won = !gaveUp && rp.finished;
+    addDailyRow(room.dailyRun, {
+      date: room.dailyMeta.date,
+      room,
+      entry: dailyEntry(room, rp.path, rp.distances, won,
+        rp.finishTime || (room.startTime ? Date.now() - room.startTime : null)),
+      records: [...rp.steps],
+      endedAt: (won && rp.steps.at(-1)?.at) || at,
     });
   }
 }
@@ -2965,6 +3169,7 @@ async function startMarathonForRoom(room, roomCode) {
   for (const [, p] of room.players) {
     Object.assign(p, {
       path: [startArticle],
+      steps: [stepRecord()],
       finished: false,
       visited: [],
       distances: [],
@@ -3335,6 +3540,10 @@ function newPlayerState(name, roomColorIndex) {
     name,
     color,
     path: [],
+    // One record per path entry: { at (click arrival), illegal, hits (tri
+    // targets reached) }. Background checks hold their record, so an undone
+    // or replaced step can't be taken for the one they checked.
+    steps: [],
     finished: false,
     finishTime: null,
     // Tri mode: which targets has this player visited
@@ -3479,7 +3688,7 @@ async function startGameForRoom(room, roomCode) {
       }
     }
     for (const [, p] of room.players) {
-      Object.assign(p, { path: [room.pair.origin], finished: false, finishTime: null, visited: [], distances: [] });
+      Object.assign(p, { path: [room.pair.origin], steps: [stepRecord()], finished: false, finishTime: null, visited: [], distances: [] });
     }
     // Start the race clock as game_start goes out, not at room.startTime. The
     // player can't click before this lands, and their on-screen timer starts on
@@ -3576,7 +3785,7 @@ async function startGameForRoom(room, roomCode) {
     }
     const startArticle = room.triple.targets[0];
     for (const [, p] of room.players) {
-      Object.assign(p, { path: [startArticle], finished: false, finishTime: null, visited: [startArticle], distances: [] });
+      Object.assign(p, { path: [startArticle], steps: [stepRecord(null, [startArticle])], finished: false, finishTime: null, visited: [startArticle], distances: [] });
     }
     // Race clock starts as game_start goes out (see classic above): a pool miss
     // waits on live triple generation first.
@@ -3672,7 +3881,16 @@ function getDistanceMap(room) {
 // with enforced:false), so a false-reject on live traffic can be disabled
 // instantly via a config change instead of a code rollback.
 const ENFORCE_MOVE_LEGALITY = process.env.ENFORCE_MOVE_LEGALITY !== 'false';
-const LEGAL_CHECK_DEADLINE_MS = 3000;
+// What a click waits on Wikipedia in all: the win check gets what the legality
+// check left.
+const CLICK_DEADLINE_MS = 3000;
+const LATE = Symbol('late');
+// The promise's value, or LATE once `ms` have passed. The promise runs on.
+function within(promise, ms) {
+  let timer;
+  return Promise.race([promise, new Promise(r => { timer = setTimeout(r, ms, LATE); })])
+    .finally(() => clearTimeout(timer));
+}
 async function isLegalMove(from, target, lang = DEFAULT_LANG) {
   try {
     const targetNorm = normalizeArticle(target);
@@ -3757,7 +3975,15 @@ async function isLegalMove(from, target, lang = DEFAULT_LANG) {
   }
 }
 
-function checkWin(room, rp, article) {
+function stepRecord(at = null, hits = []) {
+  return { at, illegal: null, hits };
+}
+// Tri targets in the order the path reached them.
+function visitedFrom(steps) {
+  return [...new Set(steps.flatMap(r => r.hits))];
+}
+// `rec` is the step that `article` (or the page it redirects to) belongs to.
+function checkWin(room, rp, article, rec) {
   if (room.mode === 'classic') {
     const current = normalizeArticle(article);
     // Check against both resolved and original destination
@@ -3771,12 +3997,156 @@ function checkWin(room, rp, article) {
     const current = normalizeArticle(article);
     const aliases = room.triple.aliases || [];
     room.triple.targets.forEach((t, i) => {
-      if (rp.visited.includes(t)) return;
       const names = [t, aliases[i]].filter(Boolean).map(normalizeArticle);
-      if (names.includes(current)) rp.visited.push(t);
+      if (names.includes(current) && !rec.hits.includes(t)) rec.hits.push(t);
     });
+    // A late answer can add an earlier step's target, so rebuild in step order.
+    rp.visited = visitedFrom(rp.steps);
     // Win if all 3 targets visited
     return rp.visited.length >= room.triple.targets.length;
+  }
+}
+
+// `rp` has just reached the goal with a click that arrived at `arrivedAt`.
+function finishRace(room, roomCode, playerId, rp, arrivedAt) {
+  rp.finished = true;
+  // Timed from game_start going out (room.raceStartTime) to the click's
+  // arrival (see handleAction), so neither our start-up setup nor our
+  // validation lag reaches the results screen or the daily leaderboard.
+  rp.finishTime = winTimeMs(room, arrivedAt);
+  // Known, accepted limitation: the winner is still whoever's validation
+  // FINISHES first. In a multiplayer photo finish, a click that arrived
+  // earlier but is stuck on slower Wikipedia lookups can record the lower
+  // time yet lose room.winner to a later click that validated faster.
+  if (!room.winner) {
+    room.winner = playerId;
+    const results = [...room.players.entries()].map(([id, p]) => ({
+      id, name: p.name, path: p.path,
+      finished: p.finished, time: p.finishTime,
+      isWinner: id === room.winner,
+      visited: p.visited,
+      distances: p.distances || [],
+    }));
+    if (room.daily) submitDailyToLeaderboard(room, false);
+    broadcastToRoom(roomCode, {
+      type: 'game_over',
+      winner: rp.name,
+      results,
+      mode: room.mode,
+      targets: room.mode === 'tri' ? (room.triple?.targets || null) : null,
+      daily: !!room.daily,
+      dailyMeta: room.dailyMeta || null,
+    });
+    recordRoomEvent(room, roomCode, 'game_over', { mirror: true, mode: room.mode, lang: room.lang || DEFAULT_LANG, winnerId: room.winner, meta: { gaveUp: false, winnerId: room.winner, ...gameFlags(room) } });
+    logEvent('game_over', {
+      roomCode,
+      mode: room.mode,
+      lang: room.lang || DEFAULT_LANG,
+      gaveUp: false,
+      winnerId: room.winner,
+      winnerName: rp.name,
+      durationMs: Date.now() - room.startTime,
+      results: results.map(r => ({
+        playerId: r.id, name: r.name,
+        finished: r.finished, timeMs: r.time,
+        steps: r.path.length - 1, isWinner: r.isWinner,
+      })),
+    });
+    room.started = false;
+  }
+}
+
+function broadcastCheckpoint(room, roomCode, playerId, rp, article) {
+  broadcastToRoom(roomCode, {
+    type: 'checkpoint_reached',
+    playerId,
+    name: rp.name,
+    article,
+    visited: [...rp.visited],
+    remaining: room.triple.targets.length - rp.visited.length,
+  });
+}
+
+// End the race at the step that completed it: the click on `rec` in classic;
+// in tri the last step that reached a target not reached before. Timed at that
+// click; clicks after it are dropped.
+function finishAtStep(room, roomCode, playerId, rp, rec) {
+  let last = rp.steps.indexOf(rec);
+  if (room.mode === 'tri') {
+    const seen = new Set();
+    rp.steps.forEach((r, i) => {
+      for (const t of r.hits) if (!seen.has(t)) { seen.add(t); last = i; }
+    });
+  }
+  rp.path.length = rp.steps.length = last + 1;
+  if (rp.distances.length > rp.path.length) rp.distances.length = rp.path.length;
+  finishRace(room, roomCode, playerId, rp, rp.steps[last].at);
+}
+
+// The redirect lookup for a click has answered, in time or after the reply.
+// Returns true if it finished the race.
+function applyWinAnswer(click, resolved) {
+  const { room, roomCode, playerId, rp, article, rec, round, steps } = click;
+  // Undone (or cut off by an earlier finish): this answer is for nothing.
+  if (!steps.includes(rec)) return false;
+  if (normalizeArticle(resolved) === normalizeArticle(article)) return false;
+  const live = rooms.get(roomCode) === room && room.players.get(playerId) === rp && rp.path === round && room.started;
+  if (!live) {
+    if (click.run) applyEndedDailyWin(click, resolved);
+    return false;
+  }
+  if (rp.finished) return false;
+  const before = rp.visited;
+  if (checkWin(room, rp, resolved, rec)) {
+    finishAtStep(room, roomCode, playerId, rp, rec);
+    return true;
+  }
+  if (room.mode === 'tri') {
+    for (const t of rp.visited) if (!before.includes(t)) broadcastCheckpoint(room, roomCode, playerId, rp, t);
+  }
+  return false;
+}
+
+// A winning click of a daily was still being checked when the round ended: the
+// lookup answered late and they gave up, or they left. The click came first,
+// so the row is a win either way.
+// Works from what the click captured; the room and player may be gone.
+function applyEndedDailyWin(click, resolved) {
+  const { room, roomCode, playerId, rp, rec, run, goals, round, path, steps, distances } = click;
+  if (!goals.includes(normalizeArticle(resolved))) return;
+  if (run.row?.committed) return; // no longer waiting (cap or shutdown)
+  const end = steps.indexOf(rec) + 1;
+  // Lookups can answer in any order: the earliest winning step stands.
+  if (run.row?.entry.won && run.row.entry.steps <= end - 1) return;
+  const finished = path.slice(0, end);
+  const timeMs = Math.max(0, rec.at - click.raceStart);
+  const fields = {
+    entry: dailyEntry(room, finished, distances.slice(0, end), true, timeMs),
+    records: steps.slice(0, end),
+    endedAt: rec.at,
+  };
+  const ended = !!run.row; // they have a result screen (a loss, or a later win)
+  logEvent('late_daily_win', { roomCode, playerId, article: click.article, ended });
+  if (ended) Object.assign(run.row, fields);
+  else {
+    room.dailySubmitted = true;
+    addDailyRow(run, { date: room.dailyMeta.date, room, ...fields });
+  }
+  // Still here, on that result screen: correct it.
+  if (ended && rooms.get(roomCode) === room && room.players.get(playerId) === rp && rp.path === round) {
+    rp.finished = true;
+    rp.finishTime = timeMs;
+    room.winner = playerId;
+    broadcastToRoom(roomCode, {
+      type: 'game_over',
+      corrected: true,
+      winner: rp.name,
+      results: [{ id: playerId, name: rp.name, path: finished, finished: true, time: timeMs, isWinner: true, visited: rp.visited, distances: distances.slice(0, end) }],
+      mode: room.mode,
+      targets: null,
+      daily: true,
+      dailyMeta: room.dailyMeta,
+    });
   }
 }
 
@@ -3818,13 +4188,31 @@ async function handleAction(playerId, msg, req = null) {
   // behind the same player's previous slow click waits on top of that. Stamping
   // inside handleActionInner would bill the player for all of it.
   const arrivedAt = Date.now();
-  // Only navigate needs ordering (it is the one read-modify-write on rp.path).
-  // Everything else stays unserialized so a slow action can't head-of-line
-  // block unrelated ones.
-  if (msg.type === 'navigate') {
-    return serializePerPlayer(playerId, () => handleActionInner(playerId, msg, req, arrivedAt));
+  // Navigate and its undo need ordering (they read-modify-write rp.path), and
+  // so does surrendering a daily: clicks that arrived first are decided first,
+  // so a winning one still wins. Everything else stays unserialized so a slow
+  // action can't head-of-line block unrelated ones.
+  const room = rooms.get(players.get(playerId)?.roomCode);
+  const daily = !!room?.daily;
+  if (msg.type === 'navigate' || msg.type === 'navigate_undo' || (daily && (msg.type === 'give_up_vote' || msg.type === 'end_round'))) {
+    const round = roundOf(playerId);
+    // A daily click counts from arrival: a loss saved meanwhile (a second tab)
+    // waits for it, and so does shutdown.
+    let done;
+    if (room?.dailyRun && msg.type === 'navigate') trackDailyCheck(room.dailyRun, new Promise(r => { done = r; }));
+    return serializePerPlayer(playerId, () => {
+      // Queued across a restart: it was aimed at the round before.
+      const now = roundOf(playerId);
+      if (now && now !== round) return { ok: false, error: 'not_started' };
+      return handleActionInner(playerId, msg, req, arrivedAt);
+    }).finally(() => done?.());
   }
   return handleActionInner(playerId, msg, req, arrivedAt);
+}
+
+// What tells one round from the next: each gives a player a new path array.
+function roundOf(playerId) {
+  return rooms.get(players.get(playerId)?.roomCode)?.players.get(playerId)?.path;
 }
 
 // Race time (ms since room.raceStartTime, i.e. since game_start went out) for a
@@ -3998,6 +4386,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
 
 
     case 'navigate': {
+      const clickStart = Date.now();
       const player = players.get(playerId);
       if (!player) return { ok: false, error: 'session_lost' };
       const room = rooms.get(player.roomCode);
@@ -4073,27 +4462,43 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // launches without awaiting (distance, prefetch) starts outside those
       // spans and stays background.
       const fromArticle = rp.path[rp.path.length - 1];
+      const roomCode = player.roomCode;
+      const roomLang = room.lang || DEFAULT_LANG;
+      // What this click belongs to. A new round replaces the arrays, and the
+      // round or the whole room can go while we wait on Wikipedia.
+      const click = {
+        room, roomCode, playerId, rp, article, arrivedAt,
+        rec: stepRecord(arrivedAt),
+        round: rp.path, path: rp.path, steps: rp.steps, distances: rp.distances,
+        raceStart: room.raceStartTime,
+        goals: [room.pair?.destination, room.pair?.destinationOriginal].filter(Boolean).map(normalizeArticle),
+        run: room.daily ? room.dailyRun : null,
+      };
       // The player waits on this check, and under Wikipedia rate limiting it
-      // used to take 10-30s. Past LEGAL_CHECK_DEADLINE_MS the move is let
-      // through (the check already fails open on errors); the check still
-      // finishes in the background and a late "illegal" verdict is logged.
+      // used to take 10-30s. Past the deadline (one for the whole click) the
+      // move is let through (the check already fails open on errors); the
+      // check still finishes in the background.
       let legal = true;
       // Solo free play has no leaderboard and nobody to cheat against, so the
       // check only costs the player wait and Wikipedia requests: skip it. Daily
       // and multiplayer rooms still verify every move.
       const needsMoveCheck = !(room.singlePlayer && !room.daily);
       if (fromArticle && needsMoveCheck) {
-        const check = withWikiPriority(() => isLegalMove(fromArticle, article, room.lang || DEFAULT_LANG));
-        // Daily runs keep the full wait: their leaderboard is public, so the
-        // check must finish (it still fails open on Wikipedia errors).
-        const verdict = room.daily
-          ? await check
-          : await Promise.race([check, new Promise(r => setTimeout(() => r('late'), LEGAL_CHECK_DEADLINE_MS))]);
-        if (verdict === 'late') {
+        const check = withWikiPriority(() => isLegalMove(fromArticle, article, roomLang));
+        const judged = check.then((ok) => {
+          if (!ok && ENFORCE_MOVE_LEGALITY) click.rec.illegal = { roomCode, article, from: fromArticle };
+          return ok;
+        });
+        const verdict = await within(judged, Math.max(0, clickStart + CLICK_DEADLINE_MS - Date.now()));
+        if (verdict === LATE) {
           perfCount('legalCheckLate');
-          check.then(ok => {
-            if (!ok) logEvent('navigate_rejected', { playerId, roomCode: player.roomCode, article, from: fromArticle, reason: 'illegal_move', enforced: false, late: true });
-          }).catch(() => {});
+          // The move stands in the game, but a daily row with it in its path
+          // is left off the public board (see commitDailyRows).
+          const logged = judged.then((ok) => {
+            if (!ok) logEvent('navigate_rejected', { playerId, roomCode, article, from: fromArticle, reason: 'illegal_move', enforced: false, late: true });
+          });
+          if (click.run) trackDailyCheck(click.run, logged);
+          else logged.catch(() => {});
         } else {
           legal = verdict;
         }
@@ -4116,7 +4521,27 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
         }
       }
 
+      // The round can have moved on while we checked. Finished: an earlier
+      // click turned out to be the winning one.
+      if (room.mode !== 'marathon' && rp.finished) return { ok: false, error: 'finished' };
+      const over = rp.path !== click.round || (room.mode !== 'marathon'
+        && (!room.started || rooms.get(roomCode) !== room || room.players.get(playerId) !== rp));
+      if (over) {
+        // It still arrived before the end, which matters for the daily board.
+        if (click.run) {
+          const ended = { ...click, path: [...click.path, article], steps: [...click.steps, click.rec] };
+          if (ended.goals.includes(normalizeArticle(article))) applyEndedDailyWin(ended, article);
+          else {
+            const resolving = withWikiPriority(() => resolveRedirect(article, roomLang));
+            const late = resolving.then(r => applyWinAnswer(ended, r));
+            trackDailyCheck(click.run, late);
+          }
+        }
+        return { ok: false, error: 'not_started' };
+      }
+
       rp.path.push(article);
+      rp.steps.push(click.rec);
       // Bind this navigation's distance slot NOW, synchronously, before any
       // await. Capturing rp.path.length-1 later (inside the async distance
       // .then, which runs after the win-check awaits) would race a concurrent
@@ -4170,85 +4595,32 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // checkpoint from a re-visit (avoids spurious checkpoint_reached events).
       const visitedBefore = rp.visited.length;
 
-      const roomLang = room.lang || DEFAULT_LANG;
       // Check win — first quick check, then resolve redirect if needed
-      let won = checkWin(room, rp, article);
+      let won = checkWin(room, rp, article, click.rec);
       // Detect whether the quick check already registered a checkpoint (tri
-      // mode mutates rp.visited in checkWin); if nothing happened, fall
-      // through to the redirect fallback below.
-      const progressedBefore = won || rp.visited.length > visitedBefore;
+      // mode); if nothing happened, fall through to the redirect fallback.
+      const reached = won || rp.visited.length > visitedBefore;
+      if (won) finishAtStep(room, roomCode, playerId, rp, click.rec);
+      else if (reached && room.mode === 'tri') broadcastCheckpoint(room, roomCode, playerId, rp, rp.visited.at(-1));
       // Classic: the destination's redirect aliases are fetched at game start
       // (room.destData.aliases), so an article outside them can't be a
       // redirect to the destination and the lookup can be skipped.
       const aliasesKnown = room.mode === 'classic' && room.destData?.aliases?.complete === true;
-      if (!progressedBefore && !(aliasesKnown && !room.destData.aliases.has(normalizeArticle(article)))) {
-        // Try resolving the article in case it's a redirect to the destination
-        const resolved = await withWikiPriority(() => resolveRedirect(article, roomLang));
-        if (normalizeArticle(resolved) !== normalizeArticle(article)) {
-          won = checkWin(room, rp, resolved);
+      if (!reached && !(aliasesKnown && !room.destData.aliases.has(normalizeArticle(article)))) {
+        // Try resolving the article in case it's a redirect to the destination.
+        // It gets what the legality check left of the deadline; an answer that
+        // is already cached still arrives before a 0 ms timer.
+        const resolving = withWikiPriority(() => resolveRedirect(article, roomLang));
+        const resolved = await within(resolving, Math.max(0, clickStart + CLICK_DEADLINE_MS - Date.now()));
+        if (resolved === LATE) {
+          // Don't hold the click: finish the check when Wikipedia answers.
+          perfCount('winCheckLate');
+          const late = resolving.then(r => applyWinAnswer(click, r));
+          if (click.run) trackDailyCheck(click.run, late);
+          else late.catch(e => logEvent('late_win_check_error', { message: e && e.message }));
+        } else {
+          won = applyWinAnswer(click, resolved);
         }
-      }
-      if (won) {
-        rp.finished = true;
-        // Timed from game_start going out (room.raceStartTime) to the click's
-        // arrival (see handleAction), so neither our start-up setup nor our
-        // validation lag reaches the results screen or the daily leaderboard.
-        rp.finishTime = winTimeMs(room, arrivedAt);
-        // Known, accepted limitation: the winner is still whoever's validation
-        // FINISHES first. In a multiplayer photo finish, a click that arrived
-        // earlier but is stuck on slower Wikipedia lookups can record the lower
-        // time yet lose room.winner to a later click that validated faster.
-        if (!room.winner) {
-          room.winner = playerId;
-          const results = [...room.players.entries()].map(([id, p]) => ({
-            id, name: p.name, path: p.path,
-            finished: p.finished, time: p.finishTime,
-            isWinner: id === room.winner,
-            visited: p.visited,
-            distances: p.distances || [],
-          }));
-          if (room.daily) submitDailyToLeaderboard(room, false);
-          broadcastToRoom(player.roomCode, {
-            type: 'game_over',
-            winner: rp.name,
-            results,
-            mode: room.mode,
-            targets: room.mode === 'tri' ? (room.triple?.targets || null) : null,
-            daily: !!room.daily,
-            dailyMeta: room.dailyMeta || null,
-          });
-          recordRoomEvent(room, player.roomCode, 'game_over', { mirror: true, mode: room.mode, lang: room.lang || DEFAULT_LANG, winnerId: room.winner, meta: { gaveUp: false, winnerId: room.winner, ...gameFlags(room) } });
-          logEvent('game_over', {
-            roomCode: player.roomCode,
-            mode: room.mode,
-            lang: room.lang || DEFAULT_LANG,
-            gaveUp: false,
-            winnerId: room.winner,
-            winnerName: rp.name,
-            durationMs: Date.now() - room.startTime,
-            results: results.map(r => ({
-              playerId: r.id, name: r.name,
-              finished: r.finished, timeMs: r.time,
-              steps: r.path.length - 1, isWinner: r.isWinner,
-            })),
-          });
-          room.started = false;
-        }
-      }
-
-      // Notify the whole room when a NEW checkpoint is reached — the hitting
-      // player's client uses it for its own animation, everyone else uses it
-      // to pulse that player's pill. Skips re-visits of already-visited targets.
-      if (!won && room.mode === 'tri' && rp.visited.length > visitedBefore) {
-        const justVisited = rp.visited[rp.visited.length - 1];
-        broadcastToRoom(player.roomCode, {
-          type: 'checkpoint_reached',
-          playerId,
-          name: rp.name,
-          article: justVisited,
-          visited: [...rp.visited],
-          remaining: room.triple.targets.length - rp.visited.length,
-        });
       }
 
       // Compute tri distances async
@@ -4290,7 +4662,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
           // while this multi-second Wikipedia round-trip is in flight — writing
           // unconditionally would re-grow rp.distances past path length (stale
           // trailing value → wrong live HUD distance) or pollute the next round.
-          if (navStepIndex >= rp.path.length || normalizeArticle(rp.path[navStepIndex]) !== normalizeArticle(article)) return;
+          if (!rp.steps.includes(click.rec)) return; // steps only leave from the end
           rp.distances[navStepIndex] = dist;
           const currentRoom = rooms.get(rc);
           if (currentRoom && currentRoom.started && currentRoom.players.has(playerId)) {
@@ -4318,21 +4690,12 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // No-op unless the tail still matches — if the move was already rejected
       // (illegal) or superseded, there's nothing of this article's to remove.
       if (rp.path.length > 1 && normalizeArticle(rp.path[rp.path.length - 1]) === normalizeArticle(article)) {
-        const undone = rp.path.pop();
+        rp.path.pop();
+        rp.steps.pop();
         // Keep distances index-aligned with the (now shorter) path.
         if (rp.distances.length > rp.path.length) rp.distances.length = rp.path.length;
-        // Tri: un-visit the undone article ONLY if this was the player's sole
-        // visit to it. If the same target still appears earlier in the remaining
-        // path, they legitimately reached it before (a re-visit was undone) and
-        // must keep the checkpoint they earned.
-        if (room.mode === 'tri') {
-          const undoneNorm = normalizeArticle(undone);
-          const stillReached = rp.path.some(a => normalizeArticle(a) === undoneNorm);
-          if (!stillReached) {
-            const vi = rp.visited.findIndex(v => normalizeArticle(v) === undoneNorm);
-            if (vi !== -1) rp.visited.splice(vi, 1);
-          }
-        }
+        // Tri: a target reached on an earlier step stays visited.
+        if (room.mode === 'tri') rp.visited = visitedFrom(rp.steps);
         broadcastToRoom(player.roomCode, {
           type: 'player_progress',
           playerId, name: rp.name, color: rp.color,
@@ -4598,6 +4961,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       room.dailyMeta = { date: daily.date, dailyNumber: daily.dailyNumber };
       room.dailyAnonId = anonId;
       room.dailyName = name;
+      room.dailyRun = { key: `${daily.date}|${anonId}`, row: null };
       room.dailyCountry = country; // null if undetectable; client just hides flag
       room.mode = 'classic';
       // Lock to "all articles" difficulty — daily must be identical for all
@@ -4677,7 +5041,9 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       const player = players.get(playerId);
       if (!player) return { ok: false };
       const room = rooms.get(player.roomCode);
-      if (!room || !room.started) return { ok: false, error: 'Game not in progress' };
+      // 'not_started' is silent in the client: a daily surrender queued behind
+      // the winning click lands here, and needs no error toast.
+      if (!room || !room.started) return { ok: false, error: 'not_started' };
       // Marathon has no surrender — the round ends on the timer. Reject any
       // stale/malicious give_up_vote so finalizeGiveUp doesn't broadcast a
       // non-marathon-shaped game_over for a marathon room AND leave the
@@ -4696,7 +5062,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
 
       // Check if all players voted to give up
       if (room.giveUpVotes.size >= room.players.size) {
-        finalizeGiveUp(room, player.roomCode);
+        finalizeGiveUp(room, player.roomCode, arrivedAt);
       }
       return { ok: true };
     }
@@ -4713,7 +5079,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       if (room.host !== playerId) return { ok: false, error: 'Only host can end the round' };
       if (room.mode === 'marathon') return { ok: false, error: 'Marathon ends on the timer' };
       logEvent('round_ended_by_host', { roomCode: player.roomCode, playerCount: room.players.size, voted: room.giveUpVotes.size });
-      finalizeGiveUp(room, player.roomCode);
+      finalizeGiveUp(room, player.roomCode, arrivedAt);
       return { ok: true };
     }
 
@@ -4740,7 +5106,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       clearMarathonTimers(room.marathon);
       room.marathon = null;
       for (const [, p] of room.players) {
-        Object.assign(p, { path: [], finished: false, finishTime: null, visited: [], distances: [] });
+        Object.assign(p, { path: [], steps: [], finished: false, finishTime: null, visited: [], distances: [] });
         // Clear per-player marathon state so a stale `mk_request_next` from a
         // racing client hits a clean slate.
         p.marathonState = null;
@@ -4762,7 +5128,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
 // End a started game as "gave up". Shared between the explicit give_up_vote
 // path and the disconnect path (where a leaving player can tip remaining
 // voters over the threshold).
-function finalizeGiveUp(room, roomCode) {
+function finalizeGiveUp(room, roomCode, at) {
   const results = [...room.players.entries()].map(([id, p]) => ({
     id, name: p.name, path: p.path,
     finished: p.finished, time: p.finishTime,
@@ -4770,7 +5136,7 @@ function finalizeGiveUp(room, roomCode) {
     visited: p.visited,
     distances: p.distances || [],
   }));
-  if (room.daily) submitDailyToLeaderboard(room, true);
+  if (room.daily) submitDailyToLeaderboard(room, true, at);
   broadcastToRoom(roomCode, {
     type: 'game_over',
     gaveUp: true,
@@ -4908,7 +5274,10 @@ function readBeaconBody(req, max) {
 // deadline unchecked). Per IP: burst 10, then 1/s. Globally: burst 20, then 5/s.
 const validateDestBuckets = new Map(); // ip -> { tokens, last }
 const _validateDestGlobal = { tokens: 20, last: 0 };
-function takeToken(b, max, perSec, now) {
+// The one token bucket for these limits. Keep one definition: a second one of
+// the same name silently replaces it. Callers may leave `now` out.
+function takeToken(b, max, perSec, now = Date.now()) {
+  // Clamped like allowAction: a backwards wall-clock step must not drain tokens.
   if (!b.last) b.last = now;
   b.tokens = Math.min(max, b.tokens + (Math.max(0, now - b.last) / 1000) * perSec);
   b.last = now;
@@ -4918,6 +5287,7 @@ function takeToken(b, max, perSec, now) {
 }
 function allowValidateDest(ip) {
   const now = Date.now();
+  if (!ip) return takeToken(_validateDestGlobal, 20, 5, now); // unknown address
   let b = validateDestBuckets.get(ip);
   if (!b) {
     if (validateDestBuckets.size > 5000) { const o = validateDestBuckets.keys().next().value; if (o !== undefined) validateDestBuckets.delete(o); }
@@ -5017,14 +5387,19 @@ const server = http.createServer(async (req, res) => {
   // spot, dependency-free. Per-IP rate-limited, noise-filtered, size-capped, and
   // it never errors back (a logging endpoint must not become a failure source).
   if (parsed.pathname === '/clientlog' && req.method === 'POST') {
-    if (!allowClientLog(clientIpFromReq(req))) { res.writeHead(429); res.end(); return; }
+    flushGlobalDrops(clientLogGlobal);
+    const ipKey = ipLimitKey(req);
+    if (ipKey && !allowClientLog(ipKey)) { res.writeHead(429); res.end(); return; }
+    let status = 204;
     try {
       // readBody allowed 1 MB per request.
       const raw = await readBeaconBody(req, CLIENTLOG_MAX_BODY);
       if (raw === null) res.setHeader('Connection', 'close');
       const data = JSON.parse(raw);
       const message = String(data.message || '').slice(0, 300);
-      if (!isNoiseClientError(message)) {
+      if (!isNoiseClientError(message) && !allowGlobal(clientLogGlobal)) {
+        status = 429;
+      } else if (!isNoiseClientError(message)) {
         const kind = data.kind === 'client_unhandledrejection' ? 'client_unhandledrejection' : 'client_error';
         const info = {
           message,
@@ -5033,14 +5408,22 @@ const server = http.createServer(async (req, res) => {
           line: Number.isFinite(data.lineno) ? data.lineno : null,
           path: data.url ? String(data.url).slice(0, 200) : null,
           ua: (req.headers['user-agent'] || '').slice(0, 200),
+          build: typeof data.build === 'string' && /^[0-9a-f]{8}$/.test(data.build) ? data.build : null,
         };
-        logEvent(kind, info);
-        // Dedupe by message + source:line so one recurring client bug pings once.
-        notifyDiscord('🟠', kind, `${kind}|${info.message}|${info.source || ''}:${info.line || ''}`,
-          `${info.message}\n${info.stack || ''}\n@ ${info.path || '?'} · ${info.ua}`);
+        // Someone else's script: logged under its own name, no ping.
+        // Positions only mean something against the page we serve now: a tab on
+        // another build (or one that sends none) counts as ours.
+        if (info.build === pageBuildId && isForeignStack(data.stack, req.headers.host)) {
+          logEvent('client_error_foreign', { kind, ...info });
+        } else {
+          logEvent(kind, info);
+          // Dedupe by message + source:line so one recurring client bug pings once.
+          notifyDiscord('🟠', kind, `${kind}|${info.message}|${info.source || ''}:${info.line || ''}`,
+            `${info.message}\n${info.stack || ''}\n@ ${info.path || '?'} · ${info.ua}`);
+        }
       }
     } catch (_) { /* malformed report — ignore, never error a logging endpoint */ }
-    res.writeHead(204);
+    res.writeHead(status);
     res.end();
     return;
   }
@@ -5051,10 +5434,12 @@ const server = http.createServer(async (req, res) => {
   // 'visit'. Public + unauthenticated: per-IP rate-limited, validated, and it
   // never errors back (a logging endpoint must not become a failure source).
   if (parsed.pathname === '/pageview' && req.method === 'POST') {
-    if (!allowPageview(clientIpFromReq(req))) { res.writeHead(429); res.end(); return; }
+    flushGlobalDrops(pageviewGlobal);
+    const ipKey = ipLimitKey(req);
+    if (ipKey && !allowPageview(ipKey)) { res.writeHead(429); res.end(); return; }
     // Accept the beacon but don't record bots — keeps the headcount human.
     if (isBotUA(req.headers['user-agent'])) { res.writeHead(204); res.end(); return; }
-    if (!underPageviewDailyCap(clientIpFromReq(req))) { res.writeHead(204); res.end(); return; }
+    if (ipKey && !underPageviewDailyCap(ipKey)) { res.writeHead(204); res.end(); return; }
     try {
       const raw = await readBeaconBody(req, BEACON_MAX_BODY);
       if (raw === null) res.setHeader('Connection', 'close');
@@ -5072,8 +5457,11 @@ const server = http.createServer(async (req, res) => {
       if (ref) pvMeta.ref = ref;
       if (src) pvMeta.src = src;
       // Each self-gates on its own id; recordEvent needs a vid, sendGA4 a clientId.
-      recordEvent('page_view', { visitorId, meta: Object.keys(pvMeta).length ? pvMeta : null });
-      sendGA4({ clientId: gaClientId, name: 'page_view', params: {} });
+      // Over the global cap: still 204, just not recorded.
+      if ((visitorId || gaClientId) && allowGlobal(pageviewGlobal)) {
+        recordEvent('page_view', { visitorId, meta: Object.keys(pvMeta).length ? pvMeta : null });
+        sendGA4({ clientId: gaClientId, name: 'page_view', params: {} });
+      }
     } catch (_) { /* malformed — ignore, never error a logging endpoint */ }
     res.writeHead(204);
     res.end();
@@ -5090,7 +5478,8 @@ const server = http.createServer(async (req, res) => {
   if (parsed.pathname === '/perf' && req.method === 'POST') {
     try {
       flushPerfDrops();
-      if (!isBotUA(req.headers['user-agent']) && allowPerf(clientIpFromReq(req))) {
+      const ipKey = ipLimitKey(req);
+      if (!isBotUA(req.headers['user-agent']) && (!ipKey || allowPerf(ipKey))) {
         const body = await readBeaconBody(req, PERF_MAX_BODY);
         if (body === null) res.setHeader('Connection', 'close');
         const entry = body === null ? null : sanitizeArticleLoad(JSON.parse(body));
@@ -5114,7 +5503,7 @@ const server = http.createServer(async (req, res) => {
     // Over the limit: ok:false. The client shows no warning and does not
     // cache the reply (it caches only ok:true), so a real player is never
     // blocked and the next keystroke asks again.
-    if (!allowValidateDest(clientIpFromReq(req))) {
+    if (!allowValidateDest(ipLimitKey(req))) {
       res.writeHead(429, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'Retry-After': '1' });
       res.end(JSON.stringify({ ok: false, error: 'rate_limited' }));
       return;
@@ -5320,6 +5709,11 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (parsed.pathname === '/events' && req.method === 'GET') {
+    if (shuttingDown) { // a request on a connection that was already open
+      res.writeHead(503, { 'Retry-After': '5', 'Connection': 'close' });
+      res.end();
+      return;
+    }
     let playerId = parsed.query.playerId;
     // Persistent per-browser visitor id (see analytics section). Validated;
     // null if absent/malformed. Bound to the player record below so every
@@ -5343,6 +5737,16 @@ const server = http.createServer(async (req, res) => {
     // the ceiling. Only genuine reconnects bypass it, so a flood replaying
     // known ids can't grow the Map (and its sockets) past the limit.
     if (!isGenuineReconnect && players.size >= MAX_SSE_CONNECTIONS) {
+      res.writeHead(503, { 'Content-Type': 'text/plain', 'Retry-After': '10' });
+      res.end('Server at capacity — please try again shortly.');
+      return;
+    }
+    const ipKey = ipLimitKey(req);
+    if (!isGenuineReconnect && ipKey && sseSessionsFor(ipKey) >= MAX_SSE_PER_IP) {
+      if (Date.now() - sseIpCapLoggedAt >= 60_000) {
+        sseIpCapLoggedAt = Date.now();
+        logEvent('sse_ip_capped', { max: MAX_SSE_PER_IP });
+      }
       res.writeHead(503, { 'Content-Type': 'text/plain', 'Retry-After': '10' });
       res.end('Server at capacity — please try again shortly.');
       return;
@@ -5414,7 +5818,7 @@ const server = http.createServer(async (req, res) => {
       console.log(`SSE reconnected: ${playerId.slice(0, 8)} (room: ${existing.roomCode || 'none'}, mode: ${pendingTid ? 'grace' : 'proactive'})`);
       logEvent('sse_reconnect', { playerId, roomCode: existing.roomCode || null, mode: pendingTid ? 'grace' : 'proactive', totalConnected: players.size });
     } else {
-      players.set(playerId, { res, roomCode: null, name: null, csrfToken: newCsrfToken, reconnectToken: newReconnectToken, connectedAt, visitorId, gaClientId });
+      players.set(playerId, { res, roomCode: null, name: null, csrfToken: newCsrfToken, reconnectToken: newReconnectToken, connectedAt, visitorId, gaClientId, ipKey });
       console.log(`SSE connected: ${playerId.slice(0, 8)} (total: ${players.size})`);
       logEvent('sse_connect', { playerId, totalConnected: players.size });
       // A fresh player record = a new session = one 'visit'. Source of truth in
@@ -5453,6 +5857,7 @@ const server = http.createServer(async (req, res) => {
 
     req.on('close', () => {
       clearInterval(keepalive);
+      if (shuttingDown) return; // no grace timers: the process is ending
       // If a newer SSE has already replaced our res handle, do nothing — the
       // close fired because we're the *old* connection getting evicted by a
       // reconnect (see rebind above).
@@ -5527,12 +5932,66 @@ const server = http.createServer(async (req, res) => {
   res.end('Not found');
 });
 
+// ─── Shutdown ───
+// A deploy sends SIGTERM. Close the streams so clients reconnect to the new
+// process, and get the daily results that are still on their way into the
+// database before going.
+const SHUTDOWN_HARD_MS = 8000;
+let shuttingDown = false;
+async function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  const hardAt = Date.now() + SHUTDOWN_HARD_MS;
+  setTimeout(() => {
+    logEvent('shutdown_done', { timedOut: true, dailyWaiting: waitingDailyRows().length, dailyWrites: pendingDailyWrites.size });
+    process.exit(0);
+  }, SHUTDOWN_HARD_MS);
+  const counts = { sessions: players.size, dailyWaiting: waitingDailyRows().length, dailyWrites: pendingDailyWrites.size };
+  logEvent('shutdown_start', counts);
+  try {
+    // A table that never came up: try again now, not after the waits below,
+    // which can use up the time. Results so far are only in memory.
+    if (dailyLeaderboards.size) initDailyResults();
+    const closed = new Promise(r => server.close(r));
+    for (const tid of pendingDisconnects.values()) clearTimeout(tid);
+    pendingDisconnects.clear();
+    for (const p of players.values()) p.res?.end?.();
+    // close() waits for keep-alive sockets; drop them as they fall idle, and
+    // let a click in flight get its reply first.
+    server.closeIdleConnections();
+    const sweep = setInterval(() => server.closeIdleConnections(), 50);
+    await within(closed, 4000);
+    clearInterval(sweep);
+    server.closeAllConnections();
+    // Daily clicks still queued or being checked get what is left, less the
+    // second the writes need.
+    await within(dailyChecksDone(), hardAt - Date.now() - 1000);
+    releaseDailyWaits();
+    await Promise.all(waitingDailyRows());
+    if (pgPool) {
+      // Let an init that is writing results finish, or try once more if the
+      // table never came up: those results are only in memory.
+      if (dailyInit || (!dailyResultsReady && dailyLeaderboards.size)) {
+        await within(initDailyResults(), Math.max(0, hardAt - Date.now() - 1000));
+      }
+      clearTimeout(dailyRetryTimer);
+      await Promise.all(pendingDailyWrites);
+      await within(pgPool.end(), 1000);
+    }
+    logEvent('shutdown_done', counts);
+  } catch (e) {
+    logEvent('shutdown_error', { message: e && e.message });
+  }
+  process.exit(0);
+}
+
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 
 // Only start the HTTP server when run directly. The pool generator imports
 // this file to reuse the Wikipedia helpers without opening a port.
 if (require.main === module) {
+  process.on('SIGTERM', shutdown); // on(), so a second one is ignored
   server.listen(PORT, HOST, () => {
     console.log(`\n  🎮 WikiSpeedrun is running!`);
     console.log(`  Open http://localhost:${PORT} in your browser\n`);
