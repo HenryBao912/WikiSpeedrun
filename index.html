@@ -3318,6 +3318,8 @@
     background: var(--surface);
     display: none;
     position: absolute;
+    /* Opens upward: Start! sits right under the boxes and must stay clickable. */
+    bottom: 100%;
     width: 100%;
     z-index: 100;
   }
@@ -5175,6 +5177,7 @@ function showScreen(id) {
   // setup screen. Clearing here covers every path (success, retry, going home)
   // without each handler having to remember to reset its own button.
   document.querySelectorAll('.btn-loading').forEach(b => b.classList.remove('btn-loading'));
+  closeAllAutocomplete();
   // Returning to home: refresh the daily button label (Daily Challenge ↔
   // View Leaderboard depending on today's-completion state).
   if (id === 'home' && typeof applyDailyButtonState === 'function') applyDailyButtonState();
@@ -6239,6 +6242,7 @@ async function startSinglePlayer(btn) {
   // Build the payload first so we can bail on validation errors without
   // ever entering the loading state — those bail-outs shake an input and
   // expect the Start button to remain clickable.
+  closeAllAutocomplete();
   isSinglePlayer = true;
   isQuickPlaySession = false;
   const payload = {
@@ -6474,8 +6478,7 @@ async function randomizeWord(inputId) {
       // of it. (We deliberately do NOT dispatch an input event here; firing
       // it would re-open autocomplete. broadcastWordUpdate handles the MP
       // sync path directly.)
-      const listId = 'ac' + inputId.charAt(0).toUpperCase() + inputId.slice(1);
-      document.getElementById(listId)?.classList.remove('show');
+      closeAutocomplete('ac' + inputId.charAt(0).toUpperCase() + inputId.slice(1));
       // Random words come from pool ORIGINS too, which are never backlink-
       // validated (obscure origins are a feature). If one lands in a
       // destination-type box it can be too sparse to play — and because we
@@ -6516,6 +6519,40 @@ function broadcastWordUpdate() {
 // Debounce autocomplete calls. Without this, every keystroke fires a
 // Wikipedia opensearch request, which floods under IME composition.
 const _acDebounce = new Map(); // listId -> timeout id
+// Bumped by every keystroke and every close, so that an answer still on the
+// way for an older one never opens a list.
+const _acSeq = new Map(); // listId -> number
+
+function closeAutocompletePending(listId) {
+  clearTimeout(_acDebounce.get(listId));
+  _acSeq.set(listId, (_acSeq.get(listId) || 0) + 1);
+}
+function closeAutocomplete(listId) {
+  closeAutocompletePending(listId);
+  document.getElementById(listId)?.classList.remove('show');
+}
+// Closes every list, except the one whose box or list holds `target`.
+function closeAllAutocomplete(target) {
+  document.querySelectorAll('.autocomplete-list').forEach(list => {
+    if (!target || !list.parentElement.contains(target)) closeAutocomplete(list.id);
+  });
+}
+// One set of listeners for every article box, present and future.
+document.addEventListener('focusout', (e) => {
+  const list = e.target.matches?.('.rw-input') && e.target.parentElement.querySelector('.autocomplete-list');
+  if (list) closeAutocomplete(list.id);
+});
+// iOS Safari keeps a text field focused when the player taps something that
+// cannot take focus, so blur alone is not enough.
+document.addEventListener('pointerdown', (e) => closeAllAutocomplete(e.target), true);
+// Pressing on a suggestion (or its scrollbar) must not blur the box first, which
+// would close the list before the click lands. A touch scroll sends no mousedown.
+document.addEventListener('mousedown', (e) => {
+  if (e.target.closest?.('.autocomplete-list')) e.preventDefault();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAllAutocomplete();
+});
 // Bug 3: validate a typed destination's backlink count at type-time, so the
 // user learns it's too isolated BEFORE pressing Start (instead of a post-submit
 // rejection). Debounced + cached per title; the server's /validate-dest is
@@ -6563,19 +6600,23 @@ function validateDestInput(inputEl) {
 
 async function fetchAutocomplete(query, listId, inputId) {
   // Cancel any pending call for this list.
-  const existing = _acDebounce.get(listId);
-  if (existing) clearTimeout(existing);
+  closeAutocompletePending(listId);
   if (query.length < 2) {
     document.getElementById(listId)?.classList.remove('show');
     return;
   }
-  _acDebounce.set(listId, setTimeout(() => _fetchAutocompleteNow(query, listId, inputId), 180));
+  const seq = _acSeq.get(listId);
+  _acDebounce.set(listId, setTimeout(() => _fetchAutocompleteNow(query, listId, inputId, seq), 180));
 }
-async function _fetchAutocompleteNow(query, listId, inputId) {
+async function _fetchAutocompleteNow(query, listId, inputId, seq) {
   try {
     const resp = await fetchWithTimeout(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=5&namespace=0&origin=*`);
     const [, titles] = await resp.json();
     const list = document.getElementById(listId);
+    const input = document.getElementById(inputId);
+    // Stale: closed or retyped since, the player has left the box, or the text
+    // changed without a keystroke (a dice roll).
+    if (!list || seq !== _acSeq.get(listId) || document.activeElement !== input || input.value !== query) return;
     // Build items with DOM APIs so titles containing quotes can't break out
     // into JS execution (previous inline onclick was XSS-exploitable).
     list.replaceChildren(...titles.map(t => {
@@ -6585,15 +6626,17 @@ async function _fetchAutocompleteNow(query, listId, inputId) {
       item.addEventListener('click', () => selectArticle(inputId, listId, t));
       return item;
     }));
-    list.classList.add('show');
+    list.classList.toggle('show', titles.length > 0);
   } catch(e) {
     console.error('Autocomplete error:', e);
   }
 }
 
 function selectArticle(inputId, listId, title) {
-  document.getElementById(inputId).value = title;
-  document.getElementById(listId).classList.remove('show');
+  const input = document.getElementById(inputId);
+  input.value = title;
+  closeAutocomplete(listId);
+  input.blur(); // puts the phone keyboard away, off the Start button
   broadcastWordUpdate();
 }
 
@@ -6802,6 +6845,7 @@ function copyCodeFallback(ok, fail) {
 }
 
 function startMultiplayerGame(btn) {
+  closeAllAutocomplete();
   isQuickPlaySession = false;
   // Marathon is server-generated — nothing to validate from the lobby.
   if (mpCurrentMode === 'marathon') {

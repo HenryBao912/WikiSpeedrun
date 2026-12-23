@@ -2,7 +2,6 @@
 // requests switched off, the browsers to run in, and pass/fail counting.
 
 const fs = require('fs');
-const net = require('net');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -10,17 +9,26 @@ const playwright = require('playwright');
 
 const ROOT = path.join(__dirname, '..');
 
-function portFree(port) {
-  return new Promise((resolve) => {
-    const s = net.createServer();
-    s.once('error', () => resolve(false));
-    s.listen(port, () => s.close(() => resolve(true)));
+// Resolves with the running child, or null if the port is taken.
+async function tryPort(port, offline) {
+  const child = spawn(process.execPath, ['-r', offline, 'server.js'], {
+    cwd: ROOT, env: { ...process.env, PORT: String(port), DATABASE_URL: '', DISCORD_WEBHOOK_URL: '' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
+  let log = '';
+  child.stdout.on('data', (d) => { log += d; });
+  child.stderr.on('data', (d) => { log += d; });
+  for (let i = 0; !log.includes(`localhost:${port}`); i++) {
+    if (log.includes('EADDRINUSE') || child.exitCode !== null || i > 200) {
+      child.kill();
+      if (log.includes('EADDRINUSE')) return null;
+      throw new Error('server did not start:\n' + log);
+    }
+    await new Promise(r => setTimeout(r, 50));
+  }
+  return child;
 }
 
 async function startServer() {
-  let port = 3131;
-  while (!(await portFree(port))) port++;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wsr-test-'));
   const offline = path.join(dir, 'offline.js');
   fs.writeFileSync(offline, `
@@ -36,17 +44,11 @@ async function startServer() {
     https.get = https.request = refuse;
     global.fetch = () => Promise.reject(new Error('offline test'));
   `);
-  const child = spawn(process.execPath, ['-r', offline, 'server.js'], {
-    cwd: ROOT, env: { ...process.env, PORT: String(port), DATABASE_URL: '', DISCORD_WEBHOOK_URL: '' }, stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let log = '';
-  child.stdout.on('data', (d) => { log += d; });
-  child.stderr.on('data', (d) => { log += d; });
-  for (let i = 0; !log.includes(`localhost:${port}`); i++) {
-    if (child.exitCode !== null || i > 200) throw new Error('server did not start:\n' + log);
-    await new Promise(r => setTimeout(r, 50));
+  for (let port = 3131; port <= 3139; port++) {
+    const child = await tryPort(port, offline);
+    if (child) return { port, stop: () => { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); } };
   }
-  return { port, stop: () => { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); } };
+  throw new Error('no free port from 3131 to 3139');
 }
 
 const open = [];
