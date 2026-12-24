@@ -46,7 +46,7 @@ function respond(p) {
   if (p.prop === 'links') {
     let l = links.get(spaced(redirects.get(title) || title)) || ['Filler'];
     if (p.pltitles) l = l.filter(x => x.toLowerCase() === spaced(p.pltitles).toLowerCase());
-    return page(title, { links: l.map(t => ({ ns: 0, title: t })) });
+    return page(redirects.get(title) || title, { links: l.map(t => ({ ns: 0, title: t })) });
   }
   if (p.prop === 'redirects') {
     // As the real API: the destination's aliases include its redirects.
@@ -77,7 +77,7 @@ https.get = function (url, opts, cb) {
 };
 
 const GRACE_MS = 300; // stands in for the 30 s disconnect grace
-const internals = ['server', 'linkCache', 'backlinkCache', 'redirectCache', 'aliasCache', 'dailyLeaderboards'];
+const internals = ['server', 'cacheKey', 'cacheSet', 'isLegalMove', 'rememberWikiTitle', 'linkCache', 'backlinkCache', 'redirectCache', 'aliasCache', 'dailyLeaderboards'];
 let src = fs.readFileSync(serverPath, 'utf8').replace(/^module\.exports = \{/m, 'module.exports = {\n  setCheckWait: typeof DAILY_CHECK_WAIT_MS === \'undefined\' ? undefined : v => { DAILY_CHECK_WAIT_MS = v; },\n' +
   internals.map(n => `  ${n}: typeof ${n} === 'undefined' ? undefined : ${n},`).join('\n'))
   .replace('const DAILY_CHECK_WAIT_MS =', 'let DAILY_CHECK_WAIT_MS =')
