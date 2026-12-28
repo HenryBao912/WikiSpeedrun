@@ -2261,10 +2261,14 @@ function coalesceWiki(key, fn) {
   const existing = inFlightWiki.get(key);
   if (existing) {
     if (caller?.high) existing.ctx.high = true;
-    if (!caller?.bulk) existing.ctx.bulk = false; // a real game now needs it
+    if (!isBulk(caller)) existing.ctx.bulk = false; // a real game now needs it
+    // It may be waiting out the minute's share, which no longer holds it, and
+    // nothing else would wake the queue.
+    scheduleWikiPump();
     return existing.promise;
   }
-  const ctx = { high: !!caller?.high, bulk: !caller?.high && !!caller?.bulk };
+  const bulk = !caller?.high && isBulk(caller);
+  const ctx = { high: !!caller?.high, bulk, parent: bulk ? caller : null };
   const promise = wikiPriority.run(ctx, async () => {
     try { return await fn(); }
     finally { inFlightWiki.delete(key); }
@@ -2304,9 +2308,42 @@ function parseRetryAfter(headerValue) {
 // interval paces sustained bursts; the cap bounds parallelism.
 const WIKI_MAX_CONCURRENT = 4;
 const WIKI_MIN_INTERVAL_MS = 100; // ≥ this between starts → ~10 req/s ceiling
+// A third limit, per minute, because that is how Wikimedia counts: 200
+// requests a minute for a client that isn't logged in but names itself in its
+// User-Agent (mediawiki.org/wiki/Wikimedia_APIs/Rate_limits, new in 2026).
+// The two gates above allow 600. Dec 24-28 2026 prod: every 429 on this
+// version came with a marathon running, about 25 s after its start, once its
+// target builds had sent ~200 requests; then every player's click checks were
+// refused with it. Background work stops at a share of the limit, so the rest
+// is there for clicks. Player requests are never held: at worst they get the
+// 429 they would have got anyway.
+// Raise WIKI_LIMIT_PER_MIN if Wikimedia ever grants us more (a logged-in
+// client with an established account gets 2000).
+const WIKI_LIMIT_PER_MIN = Number(process.env.WIKI_LIMIT_PER_MIN) || 200;
+// Env override for the offline scripts, which have no players to leave room for.
+const WIKI_LOW_PER_MIN = Number(process.env.WIKI_LOW_PER_MIN) || Math.round(WIKI_LIMIT_PER_MIN * 0.75);
+// When players alone fill that share, it goes on at a trickle (a game's
+// distances and a round's first target come from here), as long as that leaves
+// a little room under the limit.
+const WIKI_LOW_TRICKLE_PER_MIN = Math.round(WIKI_LIMIT_PER_MIN * 0.15);
+const WIKI_TRICKLE_CEILING = Math.round(WIKI_LIMIT_PER_MIN * 0.95);
+// Bulk runs in a quiet minute, and at a trickle in a busy one, so the marathon
+// stock still fills on a busy evening (one target in about two minutes).
+const WIKI_BULK_PER_MIN = Math.round(WIKI_LOW_PER_MIN * 0.5);
+const WIKI_BULK_TRICKLE_PER_MIN = Math.round(WIKI_LOW_PER_MIN * 0.13);
+const WIKI_MINUTE_MS = 60 * 1000;
+const wikiStarts = [];     // when each request of the last minute started, oldest first
+const wikiLowStarts = [];  // the ones below player priority among them
+const wikiBulkStarts = []; // the bulk ones among those
+// How many of `starts` are less than a minute old. Any 60 s of ours holds at
+// most this many, so it doesn't matter where Wikimedia's own minute begins.
+function startsLastMinute(starts) {
+  const since = Date.now() - WIKI_MINUTE_MS;
+  while (starts.length && starts[0] <= since) starts.shift();
+  return starts.length;
+}
 let wikiInFlight = 0;
 let wikiLastStart = 0;
-let wikiPumpScheduled = false;
 
 // Player-facing requests go first. Every server-side Wikipedia call shares the
 // gates above, and the click check a player sits waiting on (navigate →
@@ -2348,6 +2385,9 @@ function inWikiBackground(fn) { return wikiPriority.run(undefined, fn); }
 // starts only when no other background request is waiting, with the same
 // kind of starvation guard as background behind high (WIKI_MAX_BULK_SKIPS).
 function inWikiBulk(fn) { return wikiPriority.run({ high: false, bulk: true }, fn); }
+// A bulk request started inside a destination build stops being bulk when the
+// build does (`parent`: see coalesceWiki and cacheDestination).
+function isBulk(ctx) { return !!ctx?.bulk && (!ctx.parent || isBulk(ctx.parent)); }
 
 // One arrival-ordered list. Each waiter holds the context object it was queued
 // under, live, so coalesceWiki can promote it while it waits. The pump starts
@@ -2402,36 +2442,67 @@ let wikiLowPausedUntil = 0;
 function pauseWikiBackground(ms) {
   wikiLowPausedUntil = Math.max(wikiLowPausedUntil, Date.now() + Math.min(Math.max(ms || 1000, 1000), 5000));
 }
+// May background work start now? Not in a pause after a 429, and only at a
+// trickle once the last minute holds its share.
+function wikiLowOpen() {
+  if (Date.now() < wikiLowPausedUntil) return false;
+  const all = startsLastMinute(wikiStarts);
+  return all < WIKI_LOW_PER_MIN || (all < WIKI_TRICKLE_CEILING && startsLastMinute(wikiLowStarts) < WIKI_LOW_TRICKLE_PER_MIN);
+}
+function wikiBulkOpen() {
+  return startsLastMinute(wikiStarts) < WIKI_BULK_PER_MIN || startsLastMinute(wikiBulkStarts) < WIKI_BULK_TRICKLE_PER_MIN;
+}
 function nextWikiWaiter() {
   const hi = wikiWaiters.findIndex(w => w.ctx?.high);
-  if (Date.now() < wikiLowPausedUntil) return hi; // -1 = nothing may start yet
-  if (hi > 0 && wikiLowSkips < WIKI_MAX_LOW_SKIPS) { wikiLowSkips++; return hi; }
-  if (hi === 0) return 0;
+  if (!wikiLowOpen()) return hi; // -1 = nothing may start yet
+  const lo = wikiWaiters.findIndex(w => !w.ctx?.high && !isBulk(w.ctx));
+  const bulk = wikiBulkOpen() ? wikiWaiters.findIndex(w => !w.ctx?.high && isBulk(w.ctx)) : -1;
+  // The oldest waiter below player priority that may start.
+  const bg = lo < 0 ? bulk : bulk < 0 ? lo : Math.min(lo, bulk);
+  if (bg < 0 || (hi >= 0 && hi < bg)) return hi;
+  if (hi > bg && wikiLowSkips < WIKI_MAX_LOW_SKIPS) { wikiLowSkips++; return hi; }
   wikiLowSkips = 0; // a background (or bulk) waiter starts now
   // Among background waiters, plain background goes before bulk, up to
   // WIKI_MAX_BULK_SKIPS in a row while an older bulk waiter sits there.
-  if (!wikiWaiters[0].ctx?.bulk) return 0;
-  const lo = wikiWaiters.findIndex(w => !w.ctx?.high && !w.ctx?.bulk);
+  if (bg === lo) return lo;
   if (lo > 0 && wikiBulkSkips < WIKI_MAX_BULK_SKIPS) { wikiBulkSkips++; return lo; }
   wikiBulkSkips = 0;
-  return 0;
+  return bulk;
+}
+// One timer, set to the earliest time asked for. It used to be a flag: while
+// it waited out a pause after a 429 (up to 5 s), a player request that only
+// had to wait 100 ms for its turn got no timer of its own.
+let wikiPumpTimer = null;
+let wikiPumpAt = 0;
+function pumpWikiQueueIn(ms) {
+  const at = Date.now() + ms;
+  if (wikiPumpTimer && wikiPumpAt <= at) return;
+  clearTimeout(wikiPumpTimer);
+  wikiPumpAt = at;
+  wikiPumpTimer = setTimeout(() => { wikiPumpTimer = null; pumpWikiQueue(); }, ms);
 }
 function pumpWikiQueue() {
   if (!wikiWaiters.length || wikiInFlight >= WIKI_MAX_CONCURRENT) return;
   const wait = wikiLastStart + WIKI_MIN_INTERVAL_MS - Date.now();
-  if (wait > 0) {
-    if (!wikiPumpScheduled) { wikiPumpScheduled = true; setTimeout(() => { wikiPumpScheduled = false; pumpWikiQueue(); }, wait); }
-    return;
-  }
+  if (wait > 0) return pumpWikiQueueIn(wait);
   const idx = nextWikiWaiter();
   if (idx < 0) {
-    // Only background waiters, and they're paused: wake when the pause ends.
-    if (!wikiPumpScheduled) { wikiPumpScheduled = true; setTimeout(() => { wikiPumpScheduled = false; pumpWikiQueue(); }, Math.max(10, wikiLowPausedUntil - Date.now())); }
-    return;
+    // Only background waiters, and none may start: wake when the pause ends,
+    // or when the oldest start of the last minute no longer counts.
+    const now = Date.now();
+    return pumpWikiQueueIn(Math.max(10, now < wikiLowPausedUntil ? wikiLowPausedUntil - now : wikiStarts[0] + WIKI_MINUTE_MS - now));
   }
+  const [next] = wikiWaiters.splice(idx, 1);
   wikiLastStart = Date.now();
   wikiInFlight++;
-  wikiWaiters.splice(idx, 1)[0].start();
+  wikiStarts.push(wikiLastStart);
+  if (!next.ctx?.high) {
+    wikiLowStarts.push(wikiLastStart);
+    if (isBulk(next.ctx)) wikiBulkStarts.push(wikiLastStart);
+  }
+  perfMax('wikiPerMin', startsLastMinute(wikiStarts));
+  startsLastMinute(wikiLowStarts); startsLastMinute(wikiBulkStarts); // drop the old ones: nothing else may read these for days
+  next.start();
   if (wikiWaiters.length) pumpWikiQueue(); // let the interval gate the next one
 }
 function releaseWikiSlot() {
@@ -2457,7 +2528,7 @@ function wikiAPIOnce(params, lang = DEFAULT_LANG) {
     sentAt = Date.now();
     perfCount(wikiRequestKind(params));
     const ctx = wikiPriority.getStore();
-    perfCount(ctx?.high ? 'wikiReqHigh' : ctx?.bulk ? 'wikiReqBulk' : 'wikiReqLow');
+    perfCount(ctx?.high ? 'wikiReqHigh' : isBulk(ctx) ? 'wikiReqBulk' : 'wikiReqLow');
     const qs = new URLSearchParams({ ...params, format: 'json', origin: '*' });
     const host = WIKI_HOSTS[lang] || WIKI_HOSTS[DEFAULT_LANG];
     const reqUrl = `https://${host}/w/api.php?${qs}`;
@@ -2797,7 +2868,7 @@ function takeVerifyBudget(want) {
   return n;
 }
 
-async function computeDistance(currentArticle, destination, destData, lang = DEFAULT_LANG, highFetches = null) {
+async function computeDistance(currentArticle, destination, destData, lang = DEFAULT_LANG, pick = null) {
   const currentNorm = normalizeArticle(currentArticle);
   const destNorm = normalizeArticle(destination);
 
@@ -2808,7 +2879,7 @@ async function computeDistance(currentArticle, destination, destData, lang = DEF
   if (aliases.has(currentNorm)) return 0;
 
   // Get outgoing links from current page
-  const outLinks = await getPageLinks(currentArticle, lang);
+  const outLinks = pick?.links || await getPageLinks(currentArticle, lang);
 
   // Distance 1: current page links to destination directly OR via any redirect
   // that resolves to destination. This catches `[[lunar landing]]` when the
@@ -2853,7 +2924,7 @@ async function computeDistance(currentArticle, destination, destData, lang = DEF
   const uncached = sampleWikiTitles(outLinks, 20, (k, title) => !linkCache.has(cacheKey(lang, title)));
 
   // Fetch up to 20 uncached in parallel batches, as background work unless the
-  // caller hands over a budget ({ left: n }, shared across its calls) that
+  // caller hands over a budget (pick.left, shared across its calls) that
   // still has room. Only the marathon pick does: the player waits on it with
   // the round clock running, and when no hop set settles a candidate these
   // fetches are its critical path. Stubbed, 12 outlinks behind 30 queued
@@ -2861,21 +2932,21 @@ async function computeDistance(currentArticle, destination, destData, lang = DEF
   // (scripts/testWikiPriority.js 1d). The budget bounds what one pick puts in
   // the high class, where each batch of 10 sits FIFO ahead of other players'
   // click checks: the pick scans every warmed candidate until a 2-hop, and
-  // each one left unsettled fetches up to 20 more outlinks here. Past the
-  // budget the batches run as background, like every fire-and-forget caller.
+  // each one left unsettled would fetch up to 20 more outlinks here. Past the
+  // budget it takes the estimate below. It used to go on as background, up to
+  // 20 fetches per candidate, with the player waiting and the clock running.
   // Background verification draws on a server-wide budget. It was the bulk of
   // Wikipedia traffic in a 30-player load test (two thirds of requests) and
   // what tripped the rate limit; past the budget the badge falls back to the
   // estimate below (4/5/6) instead of a proven 3.
-  const toFetch = uncached.slice(0, highFetches ? 20 : takeVerifyBudget(uncached.length));
+  const toFetch = uncached.slice(0, pick ? Math.max(0, pick.left) : takeVerifyBudget(uncached.length));
+  if (pick) pick.left -= toFetch.length;
   for (let i = 0; i < toFetch.length; i += 10) {
     const batch = toFetch.slice(i, i + 10);
     const fetchBatch = () => Promise.all(
       batch.map(article => getPageLinks(article, lang).catch(() => new Set()))
     );
-    const inBudget = !!highFetches && highFetches.left > 0;
-    if (inBudget) highFetches.left -= batch.length;
-    const results = await (inBudget ? fetchBatch() : inWikiBackground(fetchBatch));
+    const results = await (pick ? fetchBatch() : inWikiBackground(fetchBatch));
     for (const middleLinks of results) {
       for (const link of middleLinks) {
         if (destData.hop1.has(link)) return 3;
@@ -2941,7 +3012,7 @@ const cacheDestInFlight = new Map(); // lang|destination -> { promise: Promise<d
 
 async function cacheDestination(destination, lang = DEFAULT_LANG) {
   const key = cacheKey(lang, destination);
-  const bulk = !!wikiPriority.getStore()?.bulk;
+  const bulk = isBulk(wikiPriority.getStore());
   const existing = cacheDestInFlight.get(key);
   if (existing) {
     // A real game wants a destination a marathon room is warming in bulk:
@@ -2949,6 +3020,7 @@ async function cacheDestination(destination, lang = DEFAULT_LANG) {
     if (!bulk && existing.waiter.bulk) {
       existing.waiter.bulk = false;
       existing.ctx.bulk = false;
+      scheduleWikiPump(); // its queued requests may start now
       if (cacheDestQueue.includes(existing.waiter) && cacheSlotFree(false)) {
         cacheDestQueue.splice(cacheDestQueue.indexOf(existing.waiter), 1);
         existing.waiter.grant();
@@ -3136,6 +3208,94 @@ function computeMarathonScore(events) {
 //   usedTitles     Set<normalized> titles this player has already been shown
 //                  (so no repeats even in a 12-minute round)
 
+// ─── Marathon stock ───
+// Prepared targets, shared by all marathon rooms. Preparing one takes ~35
+// Wikipedia requests, and every round used to prepare its own and throw them
+// away: ~12 targets, ~400 requests for a 5-minute round, the first ~200 of
+// them within half a minute (Wikipedia allows 200 a minute, see
+// WIKI_LIMIT_PER_MIN). A round now takes its targets from here, and the stock
+// is filled and renewed one target at a time, as bulk.
+//   targets: Map<cacheKey, { title, data, at, rooms }>; rooms = how many rooms
+//   have shown it. Rounds take the least shown first, so someone who plays
+//   round after round meets new targets until the stock runs out.
+const MARATHON_STOCK_SIZE = 40; // a 12-minute round takes up to 40
+// A target is worn after this many rooms, or a day (as old as the other
+// caches may get). A worn one stays in use until its replacement is ready, so
+// however many rounds start, the stock never shrinks: targets repeat more.
+const MARATHON_STOCK_ROOMS = 3;
+const marathonStocks = new Map(); // lang -> { targets, filling }
+function marathonStock(lang) {
+  if (!marathonStocks.has(lang)) marathonStocks.set(lang, { targets: new Map(), filling: false });
+  return marathonStocks.get(lang);
+}
+function wornMarathonTarget(stock) {
+  let worst = null;
+  for (const [key, t] of stock.targets) {
+    if (t.rooms < MARATHON_STOCK_ROOMS && Date.now() - t.at < CACHE_TTL_MS) continue;
+    if (!worst || t.rooms > worst.t.rooms) worst = { key, t };
+  }
+  return worst;
+}
+function stockMarathonTarget(lang, title, data) {
+  const stock = marathonStock(lang);
+  const key = cacheKey(lang, title);
+  if (stock.targets.has(key)) return;
+  if (stock.targets.size >= MARATHON_STOCK_SIZE) {
+    const worn = wornMarathonTarget(stock);
+    if (!worn) return;
+    stock.targets.delete(worn.key);
+  }
+  stock.targets.set(key, { title, data, at: Date.now(), rooms: 0 });
+}
+// The titles a marathon may use: the destinations of the puzzle pool, which
+// are curated (reasonable backlink counts), in random order.
+function marathonTitles(lang) {
+  const titles = new Map();
+  for (const pair of puzzlePools[lang]?.pairs || []) titles.set(normalizeArticle(pair.destination), pair.destination);
+  const out = [...titles.values()];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+// Fill the stock, then replace what is worn. Off unless startMarathonStock
+// ran: tests, scripts and a laptop have no players to prepare for.
+let marathonStockOn = false;
+let marathonStockRetryMs = 60 * 1000;
+async function fillMarathonStock(lang) {
+  const stock = marathonStock(lang);
+  if (!marathonStockOn || stock.filling) return;
+  stock.filling = true;
+  try {
+    while (marathonStockOn && (stock.targets.size < MARATHON_STOCK_SIZE || wornMarathonTarget(stock))) {
+      const title = marathonTitles(lang).find(t => !stock.targets.has(cacheKey(lang, t)));
+      if (!title) return; // every title is in stock
+      try {
+        stockMarathonTarget(lang, title, await inWikiBulk(() => cacheDestination(title, lang)));
+        perfCount('marathonStocked');
+      } catch (e) {
+        console.error('Marathon stock fail for', title, e.message);
+        await new Promise(r => setTimeout(r, marathonStockRetryMs).unref?.());
+      }
+    }
+  } finally {
+    stock.filling = false;
+  }
+}
+const MARATHON_STOCK_FIRST_MS = 30 * 1000;       // after boot: the players who reconnect go first
+const MARATHON_STOCK_CHECK_MS = 10 * 60 * 1000;  // finds the ones that got a day old
+function startMarathonStock() {
+  marathonStockOn = true;
+  const fill = () => {
+    for (const lang of Object.keys(puzzlePools)) {
+      if (puzzlePools[lang].pairs.length) fillMarathonStock(lang).catch(e => console.error('Marathon stock error:', e.message));
+    }
+  };
+  setTimeout(fill, MARATHON_STOCK_FIRST_MS).unref();
+  setInterval(fill, MARATHON_STOCK_CHECK_MS).unref();
+}
+
 // Clear both marathon timers: the end-of-round timer and (if armed) the
 // deferred-clock fallback. Used everywhere a marathon is torn down so a pending
 // fallback can't fire against a finished or deleted room.
@@ -3185,22 +3345,11 @@ async function startMarathonForRoom(room, roomCode) {
     : 'Wikipedia';
   const startNorm = normalizeArticle(startArticle);
 
-  // Candidate pool: unique destinations from pair pool, excluding the start.
-  // Pool destinations are already curated (reasonable backlink counts),
-  // which is why we draw from the pool rather than live generation here.
-  const seen = new Set([startNorm]);
-  const candidateTitles = [];
-  for (const pair of pool.pairs) {
-    const n = normalizeArticle(pair.destination);
-    if (!seen.has(n)) { seen.add(n); candidateTitles.push(pair.destination); }
-  }
-  // Scale the candidate pool with round length: every shown target (hit OR
-  // skipped) is consumed, and a fast/skip-happy player on a long round can
-  // burn through 20. If the pool is still depleted, pickMarathonTarget's
-  // exhaustion guard recycles it rather than dead-ending.
-  candidateTitles.sort(() => Math.random() - 0.5);
-  const candidateCap = { '3m': 16, '5m': 22, '8m': 30, '12m': 40 }[durKey] || 22;
-  const candidates = candidateTitles.slice(0, candidateCap);
+  // Every shown target (hit OR skipped) is consumed, and a fast/skip-happy
+  // player on a long round can burn through 20, so a longer round may use
+  // more. Past that, pickMarathonTarget's exhaustion guard recycles them
+  // rather than dead-ending.
+  const targetCap = { '3m': 16, '5m': 22, '8m': 30, '12m': 40 }[durKey] || 22;
 
   const marathon = {
     startArticle,
@@ -3208,13 +3357,14 @@ async function startMarathonForRoom(room, roomCode) {
     durationKey: durKey,
     endsAt: Date.now() + duration,
     candidates: new Map(),
+    targetCap,
+    shown: new Set(),      // targets this room has shown (see noteMarathonShown)
+    // What to prepare when the stock has nothing new for this round.
+    toBuild: marathonTitles(lang).filter(t => normalizeArticle(t) !== startNorm),
     timerId: null,
     timerStarted: false,   // round clock not yet armed (see startMarathonClock)
     clockFallbackId: null, // hard-cap timer for the deferred-clock path
   };
-  for (const c of candidates) {
-    marathon.candidates.set(normalizeArticle(c), { title: c, data: null });
-  }
   room.marathon = marathon;
 
   for (const [, p] of room.players) {
@@ -3232,23 +3382,20 @@ async function startMarathonForRoom(room, roomCode) {
     });
   }
 
-  // Wait just long enough for ONE candidate to land before game_start so the
-  // first target is usually ready on arrival. Promise.all on 5 was blocking
-  // game_start whenever Wikipedia rate-limited (429s + retries pushed the
-  // wait to 15-30s — perceived as "Start does nothing"). The remaining
-  // candidates keep warming in the background; client falls back to polling.
-  const warmFirst = candidates.slice(0, 5);
-  const warmRest = candidates.slice(5);
-  const warmOne = (title) => warmMarathonCandidate(marathon, title, lang).catch(e => {
-    console.error('Marathon initial warm fail for', title, e.message);
-    throw e;
-  });
-  // Race the first 5 — first one to succeed unblocks game_start. Cap the
-  // total wait at 4 s so a wave of 429s can't stall the round indefinitely.
-  await Promise.race([
-    Promise.any(warmFirst.map(warmOne)).catch(() => undefined),
-    new Promise(resolve => setTimeout(resolve, 4000)),
-  ]);
+  // Take the first targets from the stock: no wait, no requests.
+  while (marathonSpareTargets(marathon, room) < MARATHON_WARM_AHEAD && takeFromStock(marathon, lang));
+  if (!marathon.candidates.size) {
+    // Empty stock (the first minute after a deploy). Prepare one target and
+    // wait up to 4 s for it: it takes 3-10 s, and when Wikipedia rate-limited,
+    // waiting it out took 15-30s, perceived as "Start does nothing". If it
+    // isn't ready the client polls, and the round clock waits (see below). It
+    // used to prepare five side by side, ~175 requests, nearly a whole
+    // minute's limit, and none was ready sooner. The rest follow in
+    // supplyMarathonTargets.
+    await within(buildMarathonTarget(marathon, lang).catch(() => {}), 4000);
+    // Restarted, ended or abandoned meanwhile: a new round has its own start.
+    if (room.marathon !== marathon || !room.started || rooms.get(roomCode) !== room) return;
+  }
 
   // Anchor the round deadline now — AFTER the pre-warm wait. If a candidate
   // actually warmed during the race, the first target lands on arrival, so start
@@ -3306,119 +3453,165 @@ async function startMarathonForRoom(room, roomCode) {
     });
   }
 
-  // Warm the remaining candidates in bulk, a few at a time as targets get used.
-  inWikiBulk(() => warmMarathonCandidates(room, roomCode, warmRest, lang));
+  // More targets as these get used.
+  inWikiBackground(() => supplyMarathonTargets(room, roomCode, marathon, lang))
+    .catch(e => console.error('Marathon supply error:', e.message));
 }
 
-// How many warmed-or-warming targets each player should have in reserve.
-// Warming one takes ~35 Wikipedia requests (5-10s healthy), and a quick
-// player clears a target in ~20s, so 6 ahead never runs dry. It used to warm
-// the whole list (16-40 destinations) up front: a 3-minute round where a
-// player reached four targets still cost ~700 requests.
+// How many prepared-or-in-preparation targets each player should have in
+// reserve. Preparing one takes ~35 Wikipedia requests (5-10s healthy), and a
+// quick player clears a target in ~20s, so 6 ahead never runs dry. The pick
+// prefers the closest target it is offered, so handing a round its whole
+// share at once would also make it easier.
 const MARATHON_WARM_AHEAD = 6;
-function marathonSpareTargets(marathon, room) {
+function marathonSpareTargets(marathon, room, readyOnly = false) {
   let spare = Infinity;
   for (const [, p] of room.players) {
     const used = p.marathonState?.usedTitles || new Set();
     let n = 0;
-    for (const [key, e] of marathon.candidates) if ((e.data || e.warming) && !used.has(key)) n++;
+    for (const [key, e] of marathon.candidates) if ((e.data || (e.warming && !readyOnly)) && !used.has(key)) n++;
     spare = Math.min(spare, n);
   }
   return spare === Infinity ? 0 : spare;
 }
 
-async function warmMarathonCandidates(room, roomCode, candidates, lang) {
-  const marathon = room.marathon;
+// Give the round one target from the stock: the least shown that it doesn't
+// have yet, at random among equals. False when there is none.
+function takeFromStock(marathon, lang) {
+  const startNorm = normalizeArticle(marathon.startArticle);
+  let best = null, ties = 0;
+  for (const t of marathonStock(lang).targets.values()) {
+    const norm = normalizeArticle(t.title);
+    if (norm === startNorm || marathon.candidates.has(norm)) continue;
+    if (!best || t.rooms < best.rooms) { best = t; ties = 1; }
+    else if (t.rooms === best.rooms && Math.random() * ++ties < 1) best = t;
+  }
+  if (!best) return false;
+  marathon.candidates.set(normalizeArticle(best.title), { title: best.title, data: best.data });
+  perfCount('marathonFromStock');
+  return true;
+}
+
+// Prepare one new target for the round; the stock keeps it for later rounds.
+// `warming` counts it as a spare target while in flight.
+async function buildMarathonTarget(marathon, lang, onTitle) {
+  let title;
+  do title = marathon.toBuild.shift(); while (title && marathon.candidates.has(normalizeArticle(title)));
+  if (!title) return;
+  onTitle?.(title);
+  const key = normalizeArticle(title);
+  const entry = { title, data: null, warming: true };
+  marathon.candidates.set(key, entry);
+  try {
+    entry.data = await cacheDestination(title, lang);
+    perfCount('marathonBuilt');
+    stockMarathonTarget(lang, title, entry.data);
+  } catch (e) {
+    // Backlinks unavailable (429s). Last in line for another try: the round
+    // has minutes left and the storm usually doesn't.
+    console.error('Marathon cache fail for', title, e.message);
+    if (marathon.candidates.get(key) === entry) marathon.candidates.delete(key);
+    marathon.toBuild.push(title);
+    throw e;
+  } finally {
+    entry.warming = false;
+  }
+}
+
+// Builds in a row that may fail before the round makes do with what it has
+// and what comes into stock.
+const MARATHON_BUILD_FAILS = 6;
+async function supplyMarathonTargets(room, roomCode, marathon, lang) {
   // Stop once this round is over: ended, replaced by a new round, or the
   // room deleted. Deleting an empty room never cleared room.started, so the
   // warm-up used to keep going for every candidate (and three retry passes)
   // after the last player left: ~200 requests a minute for several minutes.
   const alive = () => room.marathon === marathon && room.started && room.mode === 'marathon'
     && room.players.size > 0 && rooms.get(roomCode) === room;
-  const BATCH = 3;
-  const failed = [];
-  let missesSeen = 0;
-  for (let i = 0; i < candidates.length;) {
-    if (!alive()) return;
-    const spare = marathonSpareTargets(marathon, room);
+  const tick = () => new Promise(r => setTimeout(r, 1000)); // supply tick
+  let missesSeen = 0, fails = 0, retryAt = 0;
+  let bulkTitle = null; // what is being prepared as bulk
+  let building = false;
+  while (alive() && (building || marathon.candidates.size < marathon.targetCap)) {
     // A pick that found nothing (every spare is one link from where the
-    // player stands) needs more candidates whatever the count says.
+    // player stands) needs more targets whatever the count says.
     const missed = (marathon.pickMisses || 0) > missesSeen;
     missesSeen = marathon.pickMisses || 0;
-    if (spare >= MARATHON_WARM_AHEAD && !missed) { await new Promise(r => setTimeout(r, 2000)); continue; }
-    const batch = candidates.slice(i, i + Math.max(1, Math.min(BATCH, MARATHON_WARM_AHEAD - spare)));
-    i += batch.length;
-    await Promise.all(batch.map(title => warmMarathonCandidate(marathon, title, lang).catch(e => {
-      console.error('Marathon cache fail for', title, e.message);
-      failed.push(title);
-    })));
-  }
-  // More passes for candidates whose backlinks were unavailable (429s): the
-  // round has minutes left and the storm usually doesn't. Without them a bad
-  // first minute left the round with two or three targets to cycle. Only
-  // while the players are short of targets; otherwise the rest are left.
-  let pending = failed;
-  for (let pass = 0; pass < 3 && pending.length; pass++) {
-    await new Promise(r => setTimeout(r, 5000 * (pass + 1)));
-    const still = [];
-    for (const title of pending) {
-      if (!alive()) return;
-      if (marathonSpareTargets(marathon, room) >= MARATHON_WARM_AHEAD) { still.push(title); continue; }
-      try {
-        await warmMarathonCandidate(marathon, title, lang);
-      } catch (e) {
-        console.error('Marathon cache retry fail for', title, e.message);
-        still.push(title);
-      }
+    if (marathonSpareTargets(marathon, room) >= MARATHON_WARM_AHEAD && !missed) { await tick(); continue; }
+    if (marathon.candidates.size < marathon.targetCap && takeFromStock(marathon, lang)) { marathon.dry = false; continue; }
+    // Nothing new in stock: prepare one here, one at a time. Bulk can wait
+    // for a quiet minute; a player about to run out can't.
+    const short = missed || marathonSpareTargets(marathon, room, true) < 2;
+    if (building) {
+      if (short && bulkTitle) { cacheDestination(bulkTitle, lang).catch(() => {}); bulkTitle = null; }
+    } else if (Date.now() >= retryAt && marathon.toBuild.length && fails < MARATHON_BUILD_FAILS) {
+      const build = () => buildMarathonTarget(marathon, lang, title => { bulkTitle = short ? null : title; });
+      building = true;
+      (short ? build() : inWikiBulk(build))
+        .then(() => { fails = 0; }, () => { retryAt = Date.now() + 5000 * Math.min(++fails, 3); })
+        .finally(() => { building = false; });
     }
-    pending = still;
+    marathon.dry = !building && (!marathon.toBuild.length || fails >= MARATHON_BUILD_FAILS);
+    await tick();
   }
+  marathon.dry = true; // it has all it may use: see pickMarathonTarget
 }
 
-// Warm one candidate; `warming` counts it as a spare target while in flight.
-async function warmMarathonCandidate(marathon, title, lang) {
-  const entry = marathon.candidates.get(normalizeArticle(title));
-  if (entry) entry.warming = true;
-  try {
-    const data = await cacheDestination(title, lang);
-    if (entry) entry.data = data;
-    return data;
-  } finally {
-    if (entry) entry.warming = false;
-  }
+// A room showed a target for the first time: that wears it.
+function noteMarathonShown(marathon, title, lang) {
+  const key = cacheKey(lang, title);
+  if (!marathon.shown || marathon.shown.has(key)) return;
+  marathon.shown.add(key);
+  const t = marathonStock(lang).targets.get(key);
+  if (t && ++t.rooms >= MARATHON_STOCK_ROOMS) fillMarathonStock(lang).catch(() => {});
 }
 
 // Pick the next target for a player. Walks the room's candidate list in
-// (shuffled) insertion order and returns the first one that's ≥2 hops from
-// the player's current article AND has its distance cache warmed already.
+// insertion order (random: see takeFromStock) and returns the closest one that
+// is ≥2 hops from the player's current article AND has its hop sets ready.
 // Returns null when no candidate is ready — caller should retry shortly.
 async function pickMarathonTarget(room, rp, currentArticle) {
   const lang = room.lang || DEFAULT_LANG;
-  if (!room.marathon) return null;
+  const marathon = room.marathon; // a restart can replace it while we wait
+  if (!marathon) return null;
   const usedTitles = rp.marathonState.usedTitles;
   const currentNorm = normalizeArticle(currentArticle);
 
   // Bias toward easier (closer) targets while still producing variety:
-  //   - Scan ALL eligible warmed candidates (capped at 20 by warm pool size)
+  //   - Scan ALL eligible warmed candidates (MARATHON_WARM_AHEAD or so)
   //   - Short-circuit on a 2-hop find (can't get easier than the floor)
   //   - Otherwise pick the lowest-hop entry; ties broken by insertion order
-  //     (which is already shuffled at room start in startMarathonForRoom)
+  //     (random: see takeFromStock)
   // Previous version capped the scan at 4, which could miss closer 2-hops
   // sitting later in the candidates Map and skew picks toward higher hops.
-  // computeDistance hits the in-process cache after the warm pass, so the
-  // full scan stays sub-millisecond per call, unless no hop set settles a
-  // candidate and computeDistance falls back to live verification. That runs
-  // at the pick's player priority for one candidate's worth of fetches (it
-  // fetches at most 20 per call) and as background past that.
-  const highFetches = { left: 20 };
-  const scan = async () => {
+  // The first scan uses the hop sets and cached links only, so it stays
+  // sub-millisecond per candidate. Only if that leaves every candidate at an
+  // estimate (4+) does a second scan verify live, at the pick's player
+  // priority, with one candidate's worth of fetches (20) for all of them. It
+  // used to verify the first unsettled candidate even with a proven 2 or 3
+  // right behind it: the same pick for 20 requests more, most of what a
+  // running marathon sent (Dec 2026).
+  //
+  // The article's links are fetched once for all of it: a failed fetch isn't
+  // cached, so every candidate of both scans used to run its own three tries
+  // (12 s, then no better answer). And the player waits CLICK_DEADLINE_MS at
+  // most. Without links any target could be one click away, so it pays as the
+  // closest (it used to count as far: up to 80 points for that click).
+  const until = Date.now() + CLICK_DEADLINE_MS;
+  const inTime = promise => within(promise, Math.max(0, until - Date.now()));
+  let links = await inTime(getPageLinks(currentArticle, lang).catch(() => new Set()));
+  if (links === LATE) links = new Set();
+  const blind = !links.size;
+  const scan = async (fetches) => {
+    const budget = { left: fetches, links };
     const out = [];
-    for (const [key, entry] of room.marathon.candidates) {
+    for (const [key, entry] of marathon.candidates) {
       if (usedTitles.has(key)) continue;
       if (!entry.data) continue;
       if (key === currentNorm) continue;
 
-      const hops = await computeDistance(currentArticle, entry.title, entry.data, lang, highFetches);
+      let hops = await computeDistance(currentArticle, entry.title, entry.data, lang, budget);
+      if (blind) hops = Math.min(hops, 2);
       if (hops < 2) continue; // 1-hop filtered per design: forces strategy
 
       out.push({ key, entry, hops });
@@ -3427,8 +3620,14 @@ async function pickMarathonTarget(room, rp, currentArticle) {
     }
     return out;
   };
+  const closest = async () => {
+    const out = await scan(0);
+    if (!out.length || out.some(c => c.hops <= 3)) return out;
+    const verified = await inTime(scan(20));
+    return verified === LATE ? out : verified;
+  };
 
-  let sampled = await scan();
+  let sampled = await closest();
   if (!sampled.length) {
     // Exhaustion guard: if every WARMED candidate has already been shown to
     // this player (all consumed by prior hits/skips), recycle the used-set so
@@ -3436,22 +3635,25 @@ async function pickMarathonTarget(room, rp, currentArticle) {
     // "warming up…" while the clock keeps running. Only when there's actually a
     // warmed pool to recycle — otherwise this is a transient "still warming"
     // null and the client should keep polling.
-    const warmed = [...room.marathon.candidates.values()].filter(e => e.data);
+    const warmed = [...marathon.candidates.values()].filter(e => e.data);
     const everyWarmedUsed = warmed.length > 0 &&
       warmed.every(e => usedTitles.has(normalizeArticle(e.title)) || normalizeArticle(e.title) === currentNorm);
-    if (everyWarmedUsed) {
+    // Or the unused ones are all one link away and there are no more to come.
+    if (everyWarmedUsed || (marathon.dry && warmed.length > 1)) {
       usedTitles.clear();
       // Keep the target the player just skipped (or hit) out of the recycled
       // set when there is anything else to offer; with one warmed candidate a
       // skip handed back the very same target and still charged for it.
       const last = rp.marathonState?.events?.at(-1)?.title;
       if (last && warmed.length > 1) usedTitles.add(normalizeArticle(last));
-      sampled = await scan();
+      sampled = await closest();
+      // The others are all one link away: then it is that one again.
+      if (!sampled.length && last && usedTitles.delete(normalizeArticle(last))) sampled = await closest();
     }
   }
   if (!sampled.length) {
-    // Tell warmMarathonCandidates to warm more (see MARATHON_WARM_AHEAD).
-    if (room.marathon) room.marathon.pickMisses = (room.marathon.pickMisses || 0) + 1;
+    // Tell supplyMarathonTargets to add more (see MARATHON_WARM_AHEAD).
+    marathon.pickMisses = (marathon.pickMisses || 0) + 1;
     return null;
   }
 
@@ -3466,30 +3668,112 @@ async function pickMarathonTarget(room, rp, currentArticle) {
   };
 }
 
+// Is this still the round `mState` was made for, with this player in it?
+function marathonLive(room, roomCode, playerId, rp, mState) {
+  return room.started && rooms.get(roomCode) === room && room.players.get(playerId) === rp && rp.marathonState === mState;
+}
+
+function marathonTargetMsg(mState) {
+  return {
+    type: 'marathon_next_target',
+    target: mState.currentTarget,
+    ...(mState.currentTarget ? {} : { reason: 'warming' }), // the client asks again
+    liveScore: computeMarathonScore(mState.events),
+  };
+}
+
+// Pick the player's next target and tell them, and tell their peers. Without
+// one (targets still in preparation) the client is told to ask again.
+// One pick at a time per player: a request sent during a skip's pick (a
+// reconnect, a poll) shares it. On its own it could come in after the player
+// had skipped the first one's target, and hand them the same one again.
+function deliverMarathonTarget(room, roomCode, playerId, rp) {
+  const mState = rp.marathonState;
+  mState.picking ||= pickAndDeliver(room, roomCode, playerId, rp, mState).finally(() => { mState.picking = null; });
+  return mState.picking;
+}
+async function pickAndDeliver(room, roomCode, playerId, rp, mState) {
+  const here = () => rp.path[rp.path.length - 1] || room.marathon.startArticle;
+  // Player priority: they wait on this pick with the round clock running.
+  // It first needs getPageLinks(currentArticle), often still in flight
+  // from navigate's prefetch, which this promotes. When no hop set settles
+  // a candidate, computeDistance's live verification is on the critical
+  // path too; it keeps this priority within the pick's budget (see
+  // pickMarathonTarget).
+  let pick;
+  for (let tries = 0; tries < 2; tries++) {
+    const step = rp.steps.at(-1);
+    pick = await withWikiPriority(() => pickMarathonTarget(room, rp, here()));
+    // A pick that took so long that a new round began must not touch it.
+    if (!marathonLive(room, roomCode, playerId, rp, mState)) return;
+    // The player clicked on meanwhile: the distances are from the old article.
+    if (rp.steps.at(-1) === step) break;
+  }
+  if (!pick) return sendSSE(playerId, marathonTargetMsg(mState));
+  mState.currentTarget = {
+    title: pick.title,
+    hops: pick.hops,
+    score: pick.score,
+    shownAtStep: rp.path.length - 1,
+  };
+  mState.usedTitles.add(normalizeArticle(pick.title));
+  noteMarathonShown(room.marathon, pick.title, room.lang || DEFAULT_LANG);
+  // First real target delivered. If the round clock was deferred while the
+  // candidate pool warmed (degraded 429 path), start it now and broadcast the
+  // corrected deadline so warming didn't cost the player any round time.
+  if (!room.marathon.timerStarted) startMarathonClock(room, roomCode, { reanchor: true, broadcast: true });
+  sendSSE(playerId, marathonTargetMsg(mState));
+  // Broadcast a player_progress so peers learn this player's new target.
+  // Marathon's pill bar uses this to filter who's visible (only show
+  // players with the same target as you, plus yourself).
+  broadcastToRoom(roomCode, {
+    type: 'player_progress',
+    playerId,
+    name: rp.name,
+    color: rp.color,
+    steps: rp.path.length,
+    currentArticle: here(),
+    visited: rp.visited.length,
+    mode: 'marathon',
+    target: pick.title,
+  });
+}
+
 // Called from the navigate handler in marathon mode. Checks whether the
 // navigated article matches the player's current target (with a redirect
 // fallback, matching classic/tri logic). On a hit: records the
 // event, clears currentTarget, pushes an SSE so the client can celebrate +
 // request the next target. No return value — best-effort.
-async function handleMarathonNavigate(room, rp, playerId, article, lang) {
+// The click doesn't wait for it, so anything can have happened by the time
+// Wikipedia answers.
+async function handleMarathonNavigate({ room, roomCode, playerId, rp, article, rec, goal: target }, lang) {
   const mState = rp.marathonState;
-  if (!mState || !mState.currentTarget) return;
-  const target = mState.currentTarget;
+  if (!target || mState?.currentTarget !== target) return;
   const targetNorm = normalizeArticle(target.title);
   const currentNorm = normalizeArticle(article);
 
   let matched = currentNorm === targetNorm;
   if (!matched) {
+    // Every redirect to the target came with its hop sets, so an article that
+    // isn't one of them can't be the target (as classic's win check does). It
+    // used to ask Wikipedia about every click.
+    const aliases = room.marathon?.candidates.get(targetNorm)?.data?.aliases;
+    if (aliases?.complete && !aliases.has(currentNorm)) return;
     try {
       const resolved = await resolveRedirect(article, lang);
       if (normalizeArticle(resolved) === targetNorm) matched = true;
     } catch {}
   }
   if (!matched) return;
+  // Only for the round, the target and the step it was clicked in: not once
+  // the player left, the clock ran out (during the legality check too), the
+  // target was skipped or hit by another click, or the click was undone.
+  if (!marathonLive(room, roomCode, playerId, rp, mState) || mState.currentTarget !== target) return;
+  const step = rp.steps.indexOf(rec);
+  if (step < 0) return;
 
-  // Clicks used on this target = steps since the target was shown. path
-  // already includes the article that just matched, so subtract one.
-  const clicks = Math.max(1, rp.path.length - 1 - target.shownAtStep);
+  // Clicks used on this target = steps since the target was shown.
+  const clicks = Math.max(1, step - target.shownAtStep);
   mState.events.push({
     kind: 'hit',
     title: target.title,
@@ -4245,6 +4529,8 @@ async function handleAction(playerId, msg, req = null) {
   // action can't head-of-line block unrelated ones.
   const room = rooms.get(players.get(playerId)?.roomCode);
   const daily = !!room?.daily;
+  // Marathon: a click can only hit the target the player had when it arrived.
+  const goal = room?.players.get(playerId)?.marathonState?.currentTarget || null;
   if (msg.type === 'navigate' || msg.type === 'navigate_undo' || (daily && (msg.type === 'give_up_vote' || msg.type === 'end_round'))) {
     const round = roundOf(playerId);
     // A daily click counts from arrival: a loss saved meanwhile (a second tab)
@@ -4255,7 +4541,7 @@ async function handleAction(playerId, msg, req = null) {
       // Queued across a restart: it was aimed at the round before.
       const now = roundOf(playerId);
       if (now && now !== round) return { ok: false, error: 'not_started' };
-      return handleActionInner(playerId, msg, req, arrivedAt);
+      return handleActionInner(playerId, msg, req, arrivedAt, goal);
     }).finally(() => done?.());
   }
   return handleActionInner(playerId, msg, req, arrivedAt);
@@ -4281,7 +4567,7 @@ function winTimeMs(room, arrivedAt) {
   return (arrivalMs >= 0 && arrivalMs <= processingMs) ? arrivalMs : processingMs;
 }
 
-async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now()) {
+async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now(), goal = null) {
   console.log(`[${playerId.slice(0,8)}] ${msg.type}`, msg.type === 'navigate' ? msg.article : '');
 
   switch (msg.type) {
@@ -4518,7 +4804,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // What this click belongs to. A new round replaces the arrays, and the
       // round or the whole room can go while we wait on Wikipedia.
       const click = {
-        room, roomCode, playerId, rp, article, arrivedAt,
+        room, roomCode, playerId, rp, article, arrivedAt, goal,
         rec: stepRecord(arrivedAt),
         round: rp.path, path: rp.path, steps: rp.steps, distances: rp.distances,
         raceStart: room.raceStartTime,
@@ -4575,8 +4861,8 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // The round can have moved on while we checked. Finished: an earlier
       // click turned out to be the winning one.
       if (room.mode !== 'marathon' && rp.finished) return { ok: false, error: 'finished' };
-      const over = rp.path !== click.round || (room.mode !== 'marathon'
-        && (!room.started || rooms.get(roomCode) !== room || room.players.get(playerId) !== rp));
+      const over = rp.path !== click.round
+        || !room.started || rooms.get(roomCode) !== room || room.players.get(playerId) !== rp;
       if (over) {
         // It still arrived before the end, which matters for the daily board.
         if (click.run) {
@@ -4637,7 +4923,10 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
         // (Background priority: if the pick or the next click check needs the
         // set while this is still queued, joining it promotes it.)
         getPageLinks(article, mLang).catch(() => {});
-        await withWikiPriority(() => handleMarathonNavigate(room, rp, playerId, article, mLang));
+        // The click doesn't wait for the answer: the client learns of a hit
+        // from the event. It used to, without a limit (up to 13 s in prod).
+        withWikiPriority(() => handleMarathonNavigate(click, mLang))
+          .catch(e => console.error('Marathon hit check error:', e.message));
         return { ok: true };
       }
 
@@ -4770,58 +5059,10 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       if (rp.marathonState.currentTarget) {
         // Already have one — idempotent: re-send so a reconnecting client
         // catches up without a spurious new target.
-        sendSSE(playerId, {
-          type: 'marathon_next_target',
-          target: rp.marathonState.currentTarget,
-          liveScore: computeMarathonScore(rp.marathonState.events),
-        });
+        sendSSE(playerId, marathonTargetMsg(rp.marathonState));
         return { ok: true };
       }
-      const currentArticle = rp.path[rp.path.length - 1] || room.marathon.startArticle;
-      // Player priority: they wait on this pick with the round clock running.
-      // It first needs getPageLinks(currentArticle), often still in flight
-      // from navigate's prefetch, which this promotes. When no hop set settles
-      // a candidate, computeDistance's live verification is on the critical
-      // path too; it keeps this priority within the pick's budget (see
-      // pickMarathonTarget).
-      const pick = await withWikiPriority(() => pickMarathonTarget(room, rp, currentArticle));
-      if (!pick) {
-        sendSSE(playerId, { type: 'marathon_next_target', target: null, reason: 'warming' });
-        return { ok: true };
-      }
-      const target = {
-        title: pick.title,
-        hops: pick.hops,
-        score: pick.score,
-        shownAtStep: rp.path.length - 1,
-      };
-      rp.marathonState.currentTarget = target;
-      rp.marathonState.usedTitles.add(normalizeArticle(pick.title));
-      // First real target delivered. If the round clock was deferred while the
-      // candidate pool warmed (degraded 429 path), start it now and broadcast the
-      // corrected deadline so warming didn't cost the player any round time.
-      if (room.marathon && !room.marathon.timerStarted) {
-        startMarathonClock(room, player.roomCode, { reanchor: true, broadcast: true });
-      }
-      sendSSE(playerId, {
-        type: 'marathon_next_target',
-        target,
-        liveScore: computeMarathonScore(rp.marathonState.events),
-      });
-      // Broadcast a player_progress so peers learn this player's new target.
-      // Marathon's pill bar uses this to filter who's visible (only show
-      // players with the same target as you, plus yourself).
-      broadcastToRoom(player.roomCode, {
-        type: 'player_progress',
-        playerId,
-        name: rp.name,
-        color: rp.color,
-        steps: rp.path.length,
-        currentArticle: rp.path[rp.path.length - 1] || room.marathon.startArticle,
-        visited: rp.visited.length,
-        mode: 'marathon',
-        target: target.title,
-      });
+      await deliverMarathonTarget(room, player.roomCode, playerId, rp);
       return { ok: true };
     }
 
@@ -4842,43 +5083,7 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       rp.marathonState.events.push({ kind: 'skip', title: skipped.title, clicks: skipClicks });
       rp.marathonState.currentTarget = null;
 
-      const currentArticle = rp.path[rp.path.length - 1] || room.marathon.startArticle;
-      const pick = await withWikiPriority(() => pickMarathonTarget(room, rp, currentArticle));
-      if (!pick) {
-        sendSSE(playerId, {
-          type: 'marathon_next_target',
-          target: null,
-          reason: 'warming',
-          liveScore: computeMarathonScore(rp.marathonState.events),
-        });
-        return { ok: true };
-      }
-      const target = {
-        title: pick.title,
-        hops: pick.hops,
-        score: pick.score,
-        shownAtStep: rp.path.length - 1,
-      };
-      rp.marathonState.currentTarget = target;
-      rp.marathonState.usedTitles.add(normalizeArticle(pick.title));
-      sendSSE(playerId, {
-        type: 'marathon_next_target',
-        target,
-        liveScore: computeMarathonScore(rp.marathonState.events),
-      });
-      // Same broadcast as mk_request_next: peers need to see the new target
-      // to keep the same-target-only filter on the player pill bar correct.
-      broadcastToRoom(player.roomCode, {
-        type: 'player_progress',
-        playerId,
-        name: rp.name,
-        color: rp.color,
-        steps: rp.path.length,
-        currentArticle: rp.path[rp.path.length - 1] || room.marathon.startArticle,
-        visited: rp.visited.length,
-        mode: 'marathon',
-        target: target.title,
-      });
+      await deliverMarathonTarget(room, player.roomCode, playerId, rp);
       return { ok: true };
     }
 
@@ -5895,7 +6100,18 @@ const server = http.createServer(async (req, res) => {
           players: [...room.players.entries()].map(([id, p]) => ({ id, name: p.name, color: p.color })),
           host: room.host,
         });
-        if (room.started && room.lastGameStart) sendSSE(playerId, { ...room.lastGameStart, resume: true });
+        if (room.started && room.lastGameStart) {
+          sendSSE(playerId, { ...room.lastGameStart, resume: true });
+          // Marathon: also the clock and the target. A hit or a new target
+          // sent into the dropped connection left the client on the old one,
+          // where Skip did nothing. Without a target the client asks for one.
+          const m = room.mode === 'marathon' && room.marathon;
+          const mState = room.players.get(playerId).marathonState;
+          if (m && mState) {
+            if (m.timerStarted) sendSSE(playerId, { type: 'marathon_clock_start', endsAt: m.endsAt, now: Date.now() });
+            sendSSE(playerId, marathonTargetMsg(mState));
+          }
+        }
         else if (!room.started && room.lastGameOver) sendSSE(playerId, { ...room.lastGameOver, resume: true });
       }
     }
@@ -5992,6 +6208,7 @@ let shuttingDown = false;
 async function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
+  marathonStockOn = false;
   const hardAt = Date.now() + SHUTDOWN_HARD_MS;
   setTimeout(() => {
     logEvent('shutdown_done', { timedOut: true, dailyWaiting: waitingDailyRows().length, dailyWrites: pendingDailyWrites.size });
@@ -6043,6 +6260,7 @@ const HOST = '0.0.0.0';
 // this file to reuse the Wikipedia helpers without opening a port.
 if (require.main === module) {
   process.on('SIGTERM', shutdown); // on(), so a second one is ignored
+  if (process.env.RAILWAY_ENVIRONMENT || process.env.MARATHON_STOCK) startMarathonStock();
   server.listen(PORT, HOST, () => {
     console.log(`\n  🎮 WikiSpeedrun is running!`);
     console.log(`  Open http://localhost:${PORT} in your browser\n`);

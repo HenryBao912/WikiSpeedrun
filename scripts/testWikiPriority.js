@@ -24,7 +24,7 @@
 //   3. Every player-facing span runs high, and what it launches without
 //      awaiting stays low: navigate in classic, marathon and tri; the
 //      marathon pick (mk_request_next, mk_skip), whose live verification is
-//      high up to the pick's budget and background past it; start_single
+//      high up to the pick's budget and stops there; start_single
 //      (classic, marathon) and start_daily; /validate-dest.
 //   4. Pump order: waiters start in arrival order within each class, and
 //      background work completes under a steady stream of player requests.
@@ -55,6 +55,8 @@ const arg = (name, fallback) => {
   return i >= 0 ? process.argv[i + 1] : fallback;
 };
 const LATENCY_MS = Number(arg('--latency', 200));
+// This run sends more than a minute's worth. testMarathonStock.js tests that limit.
+process.env.WIKI_LIMIT_PER_MIN = '100000';
 const serverPath = path.resolve(arg('--server', path.join(__dirname, '..', 'server.js')));
 const say = (...a) => process.stdout.write(a.join(' ') + '\n');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -207,8 +209,8 @@ function seatMarathon(playerId, roomCode, startArticle, candidates, currentTarge
     room.marathon = {
       startArticle, duration: 300000, durationKey: '5m', endsAt: Date.now() + 300000,
       timerId: null, timerStarted: true, clockFallbackId: null,
-      candidates: new Map(candidates.map(([title, hop1]) => [norm(title), { title,
-        data: { hop1: new Set(hop1.map(norm)), hop2: new Set(), aliases: new Set([norm(title)]) } }])),
+      candidates: new Map(candidates.map(([title, hop1, hop2 = []]) => [norm(title), { title,
+        data: { hop1: new Set(hop1.map(norm)), hop2: new Set(hop2.map(norm)), aliases: new Set([norm(title)]) } }])),
     };
     rp.path = [startArticle];
     rp.marathonState = { currentTarget, events: [], usedTitles: new Set() };
@@ -411,20 +413,31 @@ async function scenarioSpans() {
 
   // 3f. A pick whose live verification outruns its budget: 22 outlinks and
   // two candidates no hop set settles. The first candidate's 20 fetches use
-  // up the budget (high); the second fetches the other 2 as background.
+  // up the budget (high); the second takes the estimate and fetches nothing.
   // Which 20 is random (computeDistance samples the outlinks), so the check
   // counts them, and each title is fetched once.
   const mids = Array.from({ length: 22 }, (_, i) => `S3f mid ${i}`);
   fake.links.set('S3f start', [mids]);
-  seatMarathon('s3f-player', 'S3F00', 'S3f start',
+  const f = seatMarathon('s3f-player', 'S3F00', 'S3f start',
     [['S3f cand 1', ['S3f nowhere']], ['S3f cand 2', ['S3f nowhere']]]);
   await s.handleAction('s3f-player', { type: 'mk_request_next' });
   const fanStarts = startsOf(/^links:S3f mid /);
-  const fan = new Map(fanStarts.map(x => [x.key, x.high]));
-  const fanHighCount = [...fan.values()].filter(Boolean).length;
-  ok(`pick past its budget: 20 live-verification fetches ran high, the other 2 low (${fanHighCount}/${fan.size} high)`,
-    fan.size === 22 && fanStarts.length === 22 && fanHighCount === 20 &&
-    fanStarts.slice(0, 20).every(x => x.high) && fanStarts.slice(20).every(x => !x.high));
+  ok(`pick past its budget: 20 live-verification fetches, all high, and no more (${fanStarts.length})`,
+    new Set(fanStarts.map(x => x.key)).size === 20 && fanStarts.length === 20 && fanStarts.every(x => x.high));
+  ok('…and it still delivered a target', !!f.msgs.find(x => x.type === 'marathon_next_target')?.target);
+
+  // The same, with a candidate behind it that the hop sets do settle: that is
+  // the pick, and nothing is fetched to prove how far the first one is.
+  for (const [n, near] of [[2, { hop1: ['S3f2 mid 7'] }], [3, { hop2: ['S3f3 mid 7'] }]]) {
+    fake.links.set(`S3f${n} start`, [Array.from({ length: 22 }, (_, i) => `S3f${n} mid ${i}`)]);
+    const q = seatMarathon(`s3f${n}-player`, `S3F0${n}`, `S3f${n} start`,
+      [[`S3f${n} far`, ['S3f nowhere']], [`S3f${n} near`, near.hop1 || ['S3f nowhere'], near.hop2]]);
+    await s.handleAction(`s3f${n}-player`, { type: 'mk_request_next' });
+    const t = q.msgs.find(x => x.type === 'marathon_next_target')?.target;
+    const sent = startsOf(new RegExp(`^links:S3f${n} mid `)).length;
+    ok(`pick with a known ${n}-hop target behind a far one takes it, without live verification (${sent} fetches)`,
+      t?.title === `S3f${n} near` && t.hops === n && sent === 0);
+  }
 
   // 3g. start_single with a manual pair: game_start waits on the redirect
   // resolution and the backlink guardrail (high); cacheDestination and the
@@ -465,17 +478,18 @@ async function scenarioSpans() {
     rest.some(x => x.key === `links:${sp(daily.origin)}`) && rest.some(x => x.key === `backlinks:${sp(daily.destination)}/500`) &&
     rest.every(x => !x.high));
 
-  // 3i. start_single (marathon): nothing on the way to game_start is a
-  // player request; the candidate warm-up (five raced, the rest in batches of
-  // three) is all background. Once warmMarathonCandidates has its first
-  // batch going, the round is stopped so the rest can't spill into later
-  // scenarios.
+  // 3i. start_single (marathon) with nothing in stock: nothing on the way to
+  // game_start is a player request; the target it prepares and what
+  // supplyMarathonTargets adds are all background. Once that has its first
+  // going, the round is stopped so the rest can't spill into later scenarios.
   const m = seatPlayer('s3i-player', null, null);
   const fromMarathon = fake.starts.length;
   const mStarted = await s.handleAction('s3i-player',
     { type: 'start_single', name: 'Tester', mode: 'marathon', duration: '3m' });
   await until(() => m.msgs.some(x => x.type === 'game_start'), 'marathon game_start');
   const round = s.rooms.get(mStarted.code);
+  await until(() => round.marathon.candidates.size > 1, 'supplyMarathonTargets\' first target');
+  await sleep(100); // it has asked for its slot
   round.started = false;
   await settled('marathon warm-up drained');
   const titles = [...round.marathon.candidates.values()].map(x => x.title);
@@ -483,8 +497,8 @@ async function scenarioSpans() {
   const warmed = list => list.some(t => mReqs.some(x => x.key === `aliases:${sp(t)}`));
   ok(`start_single (marathon) ok, game_start sent (${mStarted && mStarted.code})`,
     !!(mStarted && mStarted.ok) && m.msgs.some(x => x.type === 'game_start'));
-  ok(`marathon start: all ${mReqs.length} warm-up requests ran low (the raced five + warmMarathonCandidates' first batch)`,
-    warmed(titles.slice(0, 5)) && warmed(titles.slice(5, 8)) && mReqs.every(x => !x.high));
+  ok(`marathon start: all ${mReqs.length} requests for its ${titles.length} targets ran low (one before game_start, then one at a time)`,
+    titles.length === 2 && titles.every(t => warmed([t])) && mReqs.every(x => !x.high));
 
   // 3k. Solo free play skips the move check (no leaderboard, nothing to
   // cheat); a solo daily and a multiplayer room still run it.
@@ -585,20 +599,23 @@ async function scenarioBulk() {
   ok('…and its requests ran as background, not bulk', startsOf(/S7c shared/).every(x => !x.bulk));
   await settled('7c drained');
 
-  // 7d. A 12-minute marathon (40 candidates) warms a few targets ahead,
-  // warms more as they are used, and stops when the room is gone.
+  // 7d. A 12-minute marathon (up to 40 targets) prepares a few ahead,
+  // prepares more as they are used, and stops when the room is gone. (3i's
+  // targets are in stock by now, so this round starts with those.)
   const m = seatPlayer('s7d-player', null, null);
   const started = await s.handleAction('s7d-player',
     { type: 'start_single', name: 'Tester', mode: 'marathon', duration: '12m' });
   await until(() => m.msgs.some(x => x.type === 'game_start'), '7d game_start');
   const room = s.rooms.get(started.code);
   const warmedCount = () => [...room.marathon.candidates.values()].filter(e => e.data).length;
-  await sleep(2500); await settled('7d first warm');
+  await until(() => warmedCount() >= s.MARATHON_WARM_AHEAD, '7d first targets', 30000);
+  await sleep(2500); await settled('7d first targets');
   const first = warmedCount();
-  ok(`marathon warmed ${first} of ${room.marathon.candidates.size} candidates up front (ahead: ${s.MARATHON_WARM_AHEAD})`,
-    first >= s.MARATHON_WARM_AHEAD && first <= s.MARATHON_WARM_AHEAD + 2);
+  ok(`marathon has ${first} targets ready, of up to ${room.marathon.targetCap} (ahead: ${s.MARATHON_WARM_AHEAD})`,
+    first === s.MARATHON_WARM_AHEAD);
   const rp = room.players.get('s7d-player');
   for (const [key, e] of room.marathon.candidates) if (e.data && rp.marathonState.usedTitles.size < 3) rp.marathonState.usedTitles.add(key);
+  await until(() => warmedCount() >= first + 3, '7d refill', 20000);
   await sleep(2500); await settled('7d refill');
   ok(`…and ${warmedCount() - first} more once three were used`, warmedCount() - first === 3);
   const marathonReqs = () => fake.starts.filter(x => x.bulk).length;

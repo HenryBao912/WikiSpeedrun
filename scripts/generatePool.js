@@ -21,6 +21,9 @@
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
+// server.js holds its background requests to a share of Wikipedia's limit (200
+// a minute) to leave room for players' clicks. There are none here.
+process.env.WIKI_LOW_PER_MIN ||= '190';
 const {
   getTopViewedArticles,
   validateArticles,
