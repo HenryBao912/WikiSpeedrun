@@ -3570,7 +3570,7 @@ function noteMarathonShown(marathon, title, lang) {
 // insertion order (random: see takeFromStock) and returns the closest one that
 // is ≥2 hops from the player's current article AND has its hop sets ready.
 // Returns null when no candidate is ready — caller should retry shortly.
-async function pickMarathonTarget(room, rp, currentArticle) {
+async function pickMarathonTarget(room, rp, currentArticle, until = Date.now() + CLICK_DEADLINE_MS) {
   const lang = room.lang || DEFAULT_LANG;
   const marathon = room.marathon; // a restart can replace it while we wait
   if (!marathon) return null;
@@ -3594,14 +3594,14 @@ async function pickMarathonTarget(room, rp, currentArticle) {
   //
   // The article's links are fetched once for all of it: a failed fetch isn't
   // cached, so every candidate of both scans used to run its own three tries
-  // (12 s, then no better answer). And the player waits CLICK_DEADLINE_MS at
-  // most. Without links any target could be one click away, so it pays as the
-  // closest (it used to count as far: up to 80 points for that click).
-  const until = Date.now() + CLICK_DEADLINE_MS;
+  // (12 s, then no better answer). And the player waits for it until `until`
+  // at most. Without all the links (only a complete set is cached) any target
+  // could be one click away, so it pays as the closest. It used to count as
+  // far: up to 80 points for that click.
   const inTime = promise => within(promise, Math.max(0, until - Date.now()));
   let links = await inTime(getPageLinks(currentArticle, lang).catch(() => new Set()));
+  const blind = links === LATE || cacheGet(linkCache, cacheKey(lang, currentArticle)) === undefined;
   if (links === LATE) links = new Set();
-  const blind = !links.size;
   const scan = async (fetches) => {
     const budget = { left: fetches, links };
     const out = [];
@@ -3647,8 +3647,9 @@ async function pickMarathonTarget(room, rp, currentArticle) {
       const last = rp.marathonState?.events?.at(-1)?.title;
       if (last && warmed.length > 1) usedTitles.add(normalizeArticle(last));
       sampled = await closest();
-      // The others are all one link away: then it is that one again.
-      if (!sampled.length && last && usedTitles.delete(normalizeArticle(last))) sampled = await closest();
+      // The others are all one link away and no more are to come: then it is
+      // that one again.
+      if (!sampled.length && marathon.dry && last && usedTitles.delete(normalizeArticle(last))) sampled = await closest();
     }
   }
   if (!sampled.length) {
@@ -3700,14 +3701,17 @@ async function pickAndDeliver(room, roomCode, playerId, rp, mState) {
   // a candidate, computeDistance's live verification is on the critical
   // path too; it keeps this priority within the pick's budget (see
   // pickMarathonTarget).
-  let pick;
-  for (let tries = 0; tries < 2; tries++) {
+  const until = Date.now() + CLICK_DEADLINE_MS;
+  let pick = null;
+  for (let tries = 0; tries < 2 && !pick; tries++) {
     const step = rp.steps.at(-1);
-    pick = await withWikiPriority(() => pickMarathonTarget(room, rp, here()));
+    pick = await withWikiPriority(() => pickMarathonTarget(room, rp, here(), until));
     // A pick that took so long that a new round began must not touch it.
     if (!marathonLive(room, roomCode, playerId, rp, mState)) return;
+    if (!pick) break;
     // The player clicked on meanwhile: the distances are from the old article.
-    if (rp.steps.at(-1) === step) break;
+    // Once more from the new one; if they moved again, the client asks again.
+    if (rp.steps.at(-1) !== step) pick = null;
   }
   if (!pick) return sendSSE(playerId, marathonTargetMsg(mState));
   mState.currentTarget = {
@@ -4840,6 +4844,12 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
           legal = verdict;
         }
       }
+      // The round or the whole room can have gone while we checked.
+      const over = rp.path !== click.round
+        || !room.started || rooms.get(roomCode) !== room || room.players.get(playerId) !== rp;
+      // Marathon: nothing to record, and nothing to undo. The client may be in
+      // another game by now, and a refusal would take back a move there.
+      if (over && room.mode === 'marathon') return { ok: true };
       if (!legal) {
         // Log every would-be rejection (so enforcement can be monitored, and
         // shadow mode observed) — but only actually block when enforcement is on.
@@ -4861,8 +4871,6 @@ async function handleActionInner(playerId, msg, req = null, arrivedAt = Date.now
       // The round can have moved on while we checked. Finished: an earlier
       // click turned out to be the winning one.
       if (room.mode !== 'marathon' && rp.finished) return { ok: false, error: 'finished' };
-      const over = rp.path !== click.round
-        || !room.started || rooms.get(roomCode) !== room || room.players.get(playerId) !== rp;
       if (over) {
         // It still arrived before the end, which matters for the daily board.
         if (click.run) {

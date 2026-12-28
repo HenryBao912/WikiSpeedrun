@@ -36,6 +36,7 @@ console.error = () => {};
 
 // ── Fake Wikipedia ──
 const links = new Map();     // title -> outgoing links
+const more = new Map();      // title -> links on a second page; null: that page fails
 const redirects = new Map(); // title -> target
 let hold = () => false;      // (params) => true: don't answer until release()
 let held = [];
@@ -50,6 +51,11 @@ function respond(p) {
   const page = (t, extra) => ({ query: { pages: { 1: { ns: 0, title: t, ...extra } } } });
   if (p.prop === 'links') {
     let l = links.get(spaced(redirects.get(title) || title)) || ['Filler'];
+    if (more.has(title) && !p.pltitles) {
+      if (!p.plcontinue) return { continue: { plcontinue: '2' }, ...page(title, { links: l.map(t => ({ ns: 0, title: t })) }) };
+      l = more.get(title);
+      if (!l) return { error: { code: 'badvalue', info: 'stub' } };
+    }
     if (p.pltitles) l = l.filter(x => x.toLowerCase() === spaced(p.pltitles).toLowerCase());
     return page(redirects.get(title) || title, { links: l.map(t => ({ ns: 0, title: t })) });
   }
@@ -194,5 +200,5 @@ const linkHold = title => p => p.prop === 'links' && !p.pltitles && spaced(p.tit
 const results = () => ({ pass, fail });
 module.exports = {
   s, say, sleep, ok, results, start, fresh, release, releaseOnly, holdIf, refuseIf, requests, linkHold, connect, startDaily, click, board,
-  links, redirects, writes, logs, spaced, id, ORIGIN, GOAL, ALIAS, CHECK_WAIT_MS, GRACE_MS,
+  links, more, redirects, writes, logs, spaced, id, ORIGIN, GOAL, ALIAS, CHECK_WAIT_MS, GRACE_MS,
 };

@@ -54,7 +54,7 @@ global.WIKI_KIT = {
   ],
 };
 const kit = require('./wikiTestKit.js');
-const { s, say, sleep, ok, results, start, fresh, release, holdIf, refuseIf, requests, connect, click, links, redirects, spaced } = kit;
+const { s, say, sleep, ok, results, start, fresh, release, holdIf, refuseIf, requests, connect, click, links, more, redirects, spaced } = kit;
 
 const NONE = 1e6;
 const MINUTE = 2000;
@@ -216,11 +216,13 @@ async function stock() {
   ok(`the stock fills up and stops (${stocked.size} of 10)`, stocked.size === 10);
   low = Infinity;
   const [w, old] = [...stocked.keys()];
+  const [wasW, wasOld] = [stocked.get(w), stocked.get(old)]; // the same title can be drawn again
+  const gone = () => stocked.get(w) !== wasW && stocked.get(old) !== wasOld;
   stocked.get(old).at -= 25 * 60 * 60 * 1000;
   stocked.get(w).rooms = s.MARATHON_STOCK_ROOMS - 1;
   s.noteMarathonShown({ shown: new Set() }, stocked.get(w).title, 'en');
-  await until(() => !stocked.has(w) && !stocked.has(old) && !s.marathonStock('en').filling);
-  ok(`a worn target and a day-old one are replaced, never fewer than 10 (${low})`, !stocked.has(w) && !stocked.has(old) && low === 10 && stocked.size === 10);
+  await until(() => gone() && !s.marathonStock('en').filling);
+  ok(`a worn target and a day-old one are replaced, never fewer than 10 (${low})`, gone() && low === 10 && stocked.size === 10);
   clearInterval(watch);
   s.stockOn(false);
 
@@ -388,7 +390,9 @@ async function clicks() {
   await sleep(50);
   await a.act({ type: 'start_single', name: 'A', mode: 'marathon', duration: '5m' });
   const nEv = a.events.length;
-  await old; await release();
+  const reply = await old;
+  await release();
+  ok('…and its reply takes nothing back there', reply.ok === true);
   ok("a click from the old room doesn't show in the new one", !a.events.slice(nEv).some(e => e.type === 'player_progress' && e.currentArticle === 'Between'));
   a.close(); b.close();
 }
@@ -449,6 +453,34 @@ async function picks() {
     !!g.rp.marathonState.currentTarget && g.rp.marathonState.currentTarget.title !== near);
   await g.c.act({ type: 'navigate_undo', article: 'Next_stop' });
 
+  // They click on twice, during the second pick too: no target yet, and one limit for both.
+  g.rp.marathonState.currentTarget = null;
+  g.rp.marathonState.usedTitles = new Set([...g.m.candidates.keys()].filter(k => k !== s.normalizeArticle(near)));
+  links.set('Second stop', ['Filler']);
+  s.linkCache.clear();
+  holdIf(p => p.prop === 'links' && [here, 'Second stop', 'Next stop'].includes(spaced(p.titles)));
+  t = Date.now();
+  const twice = g.c.act({ type: 'mk_request_next' });
+  await sleep(100);
+  await click(g.c, 'Second stop');
+  await kit.releaseOnly(p => spaced(p.titles) === here); // the second pick starts, and waits
+  await click(g.c, 'Next stop');
+  await twice;
+  const waited = Date.now() - t;
+  ok(`two clicks during the pick: no target, after ${waited} ms (limit 600)`, !g.rp.marathonState.currentTarget && waited < 900);
+  await release();
+  await g.c.act({ type: 'navigate_undo', article: 'Next_stop' });
+  await g.c.act({ type: 'navigate_undo', article: 'Second_stop' });
+
+  // The second page of the article's links fails: the target may be on it.
+  g.rp.marathonState.currentTarget = null;
+  links.set(here, Array.from({ length: 30 }, (_, i) => `First page ${i}`));
+  more.set(here, null);
+  s.linkCache.clear();
+  await g.c.act({ type: 'mk_request_next' });
+  ok(`half of the article's links: the target pays as the closest (${g.rp.marathonState.currentTarget?.hops} hops)`, g.rp.marathonState.currentTarget?.hops === 2);
+  more.clear(); links.delete(here);
+
   // Every target used but one, which the article links to, and no more to come.
   g.m.toBuild.length = 0;
   g.m.targetCap = g.m.candidates.size;
@@ -466,7 +498,14 @@ async function picks() {
   s.linkCache.clear();
   await g.c.act({ type: 'mk_skip' });
   ok('all others one link away: the skipped one comes again', g.rp.marathonState.currentTarget?.title === again.title);
+  // …but not while more are in preparation: then the player waits for a new one.
+  g.m.dry = false;
+  s.linkCache.clear();
+  await g.c.act({ type: 'mk_skip' });
+  ok('…but not while more are in preparation', g.rp.marathonState.currentTarget === null);
+  g.m.dry = true;
   links.delete(here); s.linkCache.clear();
+  await g.c.act({ type: 'mk_request_next' });
 
   // The connection drops while a hit is being looked up.
   await g.c.act({ type: 'mk_skip' });
