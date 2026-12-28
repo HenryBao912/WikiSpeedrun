@@ -20,6 +20,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const argi = process.argv.indexOf('--server');
 const serverPath = path.resolve(argi >= 0 ? process.argv[argi + 1] : path.join(__dirname, '..', 'server.js'));
 
+// Tests start many games a minute. testMarathonStock.js tests the limit.
+process.env.WIKI_LIMIT_PER_MIN ||= '100000';
 process.env.DATABASE_URL = 'postgres://localhost/stub';
 for (const k of ['DISCORD_WEBHOOK_URL', 'GA_MEASUREMENT_ID', 'GA_API_SECRET', 'RAILWAY_ENVIRONMENT']) delete process.env[k];
 const writes = [];
@@ -34,9 +36,13 @@ console.error = () => {};
 
 // ── Fake Wikipedia ──
 const links = new Map();     // title -> outgoing links
+const more = new Map();      // title -> links on a second page; null: that page fails
 const redirects = new Map(); // title -> target
 let hold = () => false;      // (params) => true: don't answer until release()
 let held = [];
+let refuse = () => false;    // (params) => true: answer 429
+const refuseIf = f => { refuse = f; };
+const requests = [];         // every request: { p, t }
 const holdIf = f => { hold = f; };
 const spaced = t => String(t || '').replace(/_/g, ' ');
 function respond(p) {
@@ -45,6 +51,11 @@ function respond(p) {
   const page = (t, extra) => ({ query: { pages: { 1: { ns: 0, title: t, ...extra } } } });
   if (p.prop === 'links') {
     let l = links.get(spaced(redirects.get(title) || title)) || ['Filler'];
+    if (more.has(title) && !p.pltitles) {
+      if (!p.plcontinue) return { continue: { plcontinue: '2' }, ...page(title, { links: l.map(t => ({ ns: 0, title: t })) }) };
+      l = more.get(title);
+      if (!l) return { error: { code: 'badvalue', info: 'stub' } };
+    }
     if (p.pltitles) l = l.filter(x => x.toLowerCase() === spaced(p.pltitles).toLowerCase());
     return page(redirects.get(title) || title, { links: l.map(t => ({ ns: 0, title: t })) });
   }
@@ -60,13 +71,15 @@ https.get = function (url, opts, cb) {
   const p = Object.fromEntries(u.searchParams);
   const req = new EventEmitter();
   let dead = false, timer;
+  requests.push({ p, t: Date.now() });
   req.setTimeout = (ms, fn) => { timer = setTimeout(fn, ms); timer.unref(); return req; };
   req.destroy = (err) => { if (!dead) { dead = true; clearTimeout(timer); setImmediate(() => { if (err) req.emit('error', err); req.emit('close'); }); } return req; };
   const answer = () => {
     if (dead) return;
     dead = true; clearTimeout(timer);
     const res = new EventEmitter();
-    Object.assign(res, { statusCode: 200, headers: {}, complete: true });
+    const no = refuse(p);
+    Object.assign(res, { statusCode: no ? 429 : 200, headers: no ? { 'retry-after': '1' } : {}, complete: true });
     cb(res);
     res.emit('data', JSON.stringify(respond(p)));
     res.emit('end');
@@ -77,11 +90,17 @@ https.get = function (url, opts, cb) {
 };
 
 const GRACE_MS = 300; // stands in for the 30 s disconnect grace
-const internals = ['server', 'cacheKey', 'cacheSet', 'isLegalMove', 'rememberWikiTitle', 'linkCache', 'backlinkCache', 'redirectCache', 'aliasCache', 'dailyLeaderboards'];
+const internals = ['server', 'cacheKey', 'cacheSet', 'isLegalMove', 'rememberWikiTitle', 'linkCache', 'backlinkCache', 'redirectCache', 'aliasCache', 'dailyLeaderboards',
+  // A test can ask for more, and for smaller constants ([from, to] pairs).
+  ...(global.WIKI_KIT?.internals || [])];
 let src = fs.readFileSync(serverPath, 'utf8').replace(/^module\.exports = \{/m, 'module.exports = {\n  setCheckWait: typeof DAILY_CHECK_WAIT_MS === \'undefined\' ? undefined : v => { DAILY_CHECK_WAIT_MS = v; },\n' +
   internals.map(n => `  ${n}: typeof ${n} === 'undefined' ? undefined : ${n},`).join('\n'))
   .replace('const DAILY_CHECK_WAIT_MS =', 'let DAILY_CHECK_WAIT_MS =')
   .replace('const DISCONNECT_GRACE_MS = 30_000;', `const DISCONNECT_GRACE_MS = ${GRACE_MS};`);
+for (const [from, to] of global.WIKI_KIT?.replace || []) {
+  if (!src.includes(from)) say(`  (not in this server: ${from})`);
+  src = src.replace(from, to);
+}
 const tmp = path.join(path.dirname(serverPath), `_wikiTestKit_patched_${process.pid}.cjs`);
 fs.writeFileSync(tmp, src);
 let s;
@@ -91,10 +110,10 @@ let pass = 0, fail = 0;
 const ok = (label, cond) => { say((cond ? '  ✅ ' : '  ❌ ') + label); cond ? pass++ : fail++; };
 
 // ── A browser ──
-function connect() {
+function connect(query = '') { // '?playerId=…&rt=…' to come back after a drop
   return new Promise((resolve, reject) => {
     const events = [];
-    const req = http.get({ host: '127.0.0.1', port, path: '/events', agent: false }, res => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/events' + query, agent: false }, res => {
       let buf = '';
       res.on('data', d => {
         buf += d;
@@ -180,6 +199,6 @@ const linkHold = title => p => p.prop === 'links' && !p.pltitles && spaced(p.tit
 
 const results = () => ({ pass, fail });
 module.exports = {
-  s, say, sleep, ok, results, start, fresh, release, releaseOnly, holdIf, linkHold, connect, startDaily, click, board,
-  links, redirects, writes, logs, spaced, id, ORIGIN, GOAL, ALIAS, CHECK_WAIT_MS, GRACE_MS,
+  s, say, sleep, ok, results, start, fresh, release, releaseOnly, holdIf, refuseIf, requests, linkHold, connect, startDaily, click, board,
+  links, more, redirects, writes, logs, spaced, id, ORIGIN, GOAL, ALIAS, CHECK_WAIT_MS, GRACE_MS,
 };

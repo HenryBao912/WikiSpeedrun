@@ -42,6 +42,12 @@ Environment variables (all optional):
   blocked). Enabled by default. Set to `false` for **shadow mode**: would-be
   rejections are logged (`navigate_rejected` with `enforced:false`) but not
   blocked — useful for monitoring on live traffic before/while enforcing.
+- `WIKI_LIMIT_PER_MIN` — Wikipedia requests per minute the server may count on
+  (default `200`, [Wikimedia's limit](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits)
+  for a client that isn't logged in). Background work slows to a trickle at 75%
+  of it, so players' clicks have room.
+- `MARATHON_STOCK` — set to `1` to prepare marathon targets in the background,
+  as on Railway. Off elsewhere: a local server prepares them when a round starts.
 
 ## Pool generation
 
